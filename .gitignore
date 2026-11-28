@@ -12,7 +12,8 @@ out/
 /broadcast/**/dry-run/
 
 # Docs
-docs/
+docs/*
+!docs/testing/
 
 # Dotenv file
 .env
