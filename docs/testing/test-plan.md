@@ -83,6 +83,9 @@ Scaffolding is test-only code that stands in for the parts of the environment th
 | `NoReturnToken` | `test/mocks/` | `transfer`/`transferFrom` return nothing, like USDT | SEC4: checks `SafeERC20` handles it |
 | `ReturnsFalseToken` | `test/mocks/` | Returns `false` instead of reverting | SEC4: checks a failed transfer can't be mistaken for success |
 | `ReentrantToken` | `test/mocks/` | Calls back into a chosen target during `transferFrom` | SEC1: reproduces the ERC-777-style reentrancy attack |
+| `FeeOnTopToken` *(added in v2)* | `test/mocks/` | The sender pays an extra 1% on top of every transfer | Added after **coverage** showed the k-check branch never ran. It reaches that branch, and revealed F-07 |
+| `RebasingToken` *(added in v2)* | `test/mocks/` | Balances can shrink with no transfer (negative rebase) | Added after **review** raised rebasing tokens. It revealed the real behaviour of F-08 |
+| `ReserveSpy` *(added in v2)* | `test/integration/Reentrancy.t.sol` | An "integrator" that reads the pool's reserves mid-callback | Instrumentation for read-only reentrancy (F-03): makes stale reads *observable* |
 | `AMMHandler` | `test/invariant/` | Gives the invariant fuzzer bounded, valid actions (add, remove, swap ×2, donate, warp) for several actors | SR1–SR3, LIV1: without it, most random calls would just revert and the campaign would test nothing |
 | Reference pricing function | `test/unit/` | Exact `Math.mulDiv` version of the formula | MQ3/FR1: an independent oracle for differential testing |
 
@@ -105,34 +108,32 @@ Scaffolding is test-only code that stands in for the parts of the environment th
 
 ---
 
-## 7. Planned tests, by requirement (traceability matrix, v1)
+## 7. Traceability matrix (v2: actual tests)
 
-v1 lists the **planned** tests. v2, after implementation, replaces this with the actual test function names.
+v1 of this section listed the *planned* tests. It is kept in git at commit `75c69c7`. v2 maps every requirement to the test functions that now exist. Files: `AMM.t` and `CRS.t` are the development-time suites; the rest are in `test/<level>/`. All 115 tests pass, and every requirement has at least one test.
 
-| Req | Priority | Planned tests | File(s) |
+| Req | Pri. | Tests (file: function) | Technique |
 |---|---|---|---|
-| FR1 | P2 | Exact example; partitions/boundaries of Δx; differential vs `mulDiv`; output < reserve; monotone in Δx; fee ≤ no fee | `test/unit/Pricing.t.sol` *(existing: `test_Swap_MatchesFormulaAndIncreasesK`)* |
-| FR2 | P2 | √ = 1000 reverts; √ = 1001 mints 1; typical | `test/unit/AddLiquidity.t.sol` *(existing: `test_FirstDeposit_MintsSqrtMinusMinimumLiquidity`)* |
-| FR3 | P2 | Exact ratio / excess token0 / excess token1; slippage exactly at min / min + 1 | `test/unit/AddLiquidity.t.sol` *(existing: `test_SecondDeposit_…`, `test_RevertWhen_AddLiquiditySlippageExceeded`)* |
-| FR4 | P2 | Partial / full / more than balance / zero; fees included | `test/unit/RemoveLiquidity.t.sol`, `test/system/Lifecycle.t.sol` *(existing: `test_RemoveLiquidity_…`, `test_FeesAccrue…`)* |
-| FR5 | P2 | Same block vs next block; wrong details; wrong sender; replay; committed min-out enforced | *(existing: `test/CommitRevealSwap.t.sol`)* + `test/integration/CommitRevealIntegration.t.sol` |
-| FR6 | P3 | `expectEmit` for each event, including fee-on-transfer amounts | `test/unit/*`, `test/integration/NonStandardTokens.t.sol` |
-| SR1 | P1 | Fuzz single swap (existing); invariants for k and reserves == balances | `test/invariant/AMMInvariants.t.sol` |
-| SR2 | P1 | Invariant: `k/S²` never decreases | `test/invariant/AMMInvariants.t.sol` |
-| SR3 | P1 | Invariants: supply ≥ 1000, DEAD holds 1000, reserves > 0 | `test/invariant/AMMInvariants.t.sol` |
-| LIV1 | P1 | Invariant: every LP can withdraw (snapshot + rollback) | `test/invariant/AMMInvariants.t.sol` |
-| SEC1 | P1 | Reentrant token re-entering swap / add / remove / reveal → reverts | `test/integration/Reentrancy.t.sol` |
-| SEC2 | P1 | Inflation attack scenario (existing) + attacker-loses check | `test/system/Attacks.t.sol` |
-| SEC3 | P2 | Sandwich simulation with and without `amountOutMin`; deadline boundary | `test/system/Attacks.t.sol`, `test/unit/*` |
-| SEC4 | P1 | No-return works; returns-false reverts; fee-on-transfer credited correctly; wrapper + fee-on-transfer reverts | `test/integration/NonStandardTokens.t.sol` |
-| SEC5 | P2 | Other sender; replay | *(existing)* + `test/integration/CommitRevealIntegration.t.sol` |
-| ROB1 | P3 | Every error class of every public function | `test/unit/*` |
-| MQ1 | P3 | Gas snapshot + gas probe + statistics | `test/system/GasProbe.t.sol`, `scripts/gas_stats.py` |
-| MQ2 | P3 | `forge build --sizes` gate | CI |
-| MQ3 | P2 | Differential + overflow ceiling + rounding direction | `test/unit/Pricing.t.sol`, `test/symbolic/Pricing.symbolic.t.sol` |
-| QR1 | P4 | Checklist review; lint; fmt | [review.md](review.md), CI |
-
----
+| FR1 | P2 | `unit/Pricing`: `test_getAmountOut_KnownValue`, `test_getAmountOut_BoundaryOfZeroOutput`, `testFuzz_getAmountOut_MatchesReference`, `_MonotonicInInput`, `_FeeNeverFavoursTrader`; `unit/PricingExhaustive`: `test_Exhaustive_PricingPropertiesHoldForAllSmallInputs`; `unit/Swap`: `test_Swap_Token1ForToken0_MatchesFormula`, `test_Swap_IndependentOfTokenAddressOrder`; `AMM.t`: `test_Swap_MatchesFormulaAndIncreasesK`; `symbolic`: `check_getAmountOut_FeeNeverFavoursTrader` (unknown) | Example, BVA, differential, exhaustive, symbolic |
+| FR2 | P2 | `unit/AddLiquidity`: `test_FirstDeposit_RevertWhen_RootEqualsMinimum`, `_RootJustAboveMinimum_MintsOneShare`, `_RevertWhen_OneSideIsZero`, `_ExtremeRatioIsAllowed`; `AMM.t`: `test_FirstDeposit_MintsSqrtMinusMinimumLiquidity` | BVA, partition |
+| FR3 | P2 | `unit/AddLiquidity`: `test_LaterDeposit_ExactRatio_UsesBothAmounts`, `_ExcessToken0_TakesOnlyRatioAmount`, `_RoundingTieUsesFirstBranch`, `_SlippageBoundary_Token0/1`, `_RevertWhen_BothMinimumsMissed`; `unit/Pricing`: `test_quote_*`, `testFuzz_quote_IsExactFloor`; `AMM.t`: `test_SecondDeposit_IsProportionalAndTakesNoExcess` | Partition, BVA, fuzz |
+| FR4 | P2 | `unit/RemoveLiquidity`: `test_PartialRemoval_IsProRata`, `test_RemoveBalanceBoundary`; `system/Lifecycle`: `test_Lifecycle_LPsEarnFees_EarlierLPEarnsMore`; `AMM.t`: `test_RemoveLiquidity_ReturnsProRataShare`, `test_FeesAccrueToLiquidityProviders` | Example, scenario |
+| FR5 | P2 | `CRS.t` (6 tests); `integration/CommitRevealIntegration`: `test_Reveal_Token1ForToken0`, `_ManyBlocksLaterStillWorks`, `_IndependentOfTokenAddressOrder`, `test_RevertWhen_RevealTokenOutsidePair`, `_RevealForeignToken_BeforeTouchingAnyToken`, `_RevealAfterCommittedDeadline`, `test_Recommit_RestartsTheDelay`, `testFuzz_Reveal_SameOutputAsDirectSwap` | Negative tests, BVA, differential |
+| FR6 | P3 | `unit/AddLiquidity`: `test_FirstDeposit_EmitsLiquidityAdded`, `test_LaterDeposit_EmitsLiquidityAdded`; `unit/RemoveLiquidity`: `test_EmitsLiquidityRemoved`; `unit/Swap`: `test_Swap_EmitsSwapEvent`; `integration/CommitRevealIntegration`: `test_CommitAndReveal_EmitEvents`; `integration/NonStandardTokens`: `test_FeeOnTransfer_DepositCreditsOnlyWhatArrived` | Instrumentation (`expectEmit`) |
+| SR1 | P1 | `invariant`: `invariant_ReservesMatchBalances`, `invariant_KNeverDecreasesOnSwap`; `unit/Pricing`: `testFuzz_getAmountOut_PreservesK`; `AMM.t`: `testFuzz_SwapNeverDecreasesK`; `integration/NonStandardTokens`: `test_FeeOnTop_KCheckBlocksSwapThatWouldLowerK`; `system/Attacks`: `testFuzz_RoundTripSwapNeverProfits` | Invariant, fuzz, exhaustive |
+| SR2 | P1 | `invariant`: `invariant_ValuePerShareNeverDecreases`; `system/Attacks`: `testFuzz_OthersCannotDiluteExistingLP`, `testFuzz_AddThenRemoveNeverProfits`; `integration/NonStandardTokens`: `test_FeeOnTop_WithdrawalLeaksValueFromRemainingLPs` (shows the exception) | Invariant, fuzz |
+| SR3 | P1 | `invariant`: `invariant_PoolNeverEmpties`; `unit/RemoveLiquidity`: `test_LastLPExits_PoolNeverEmpties`; `unit/Swap`: `test_Swap_HugeTradeNeverEmptiesPool`; `unit/Pricing`: `testFuzz_getAmountOut_NeverEmptiesReserve`; `symbolic`: `check_getAmountOut_NeverEmptiesReserve` (**proved**) | Invariant, symbolic |
+| LIV1 | P1 | `invariant`: `invariant_EveryLPCanAlwaysWithdraw`, `invariant_SupplyEqualsSumOfHolders` | Invariant + snapshot |
+| SEC1 | P1 | `integration/Reentrancy`: 4 × `test_RevertWhen_Reentering*`, `test_ReadOnlyReentrancy_ReservesAreStaleDuringCallback` | Attack scaffolding |
+| SEC2 | P1 | `system/Attacks`: `test_InflationAttack_AttackerLosesVictimKeepsFunds`; `AMM.t`: `test_DonationAttackDoesNotStealFromDepositor`; `unit/Swap`: `test_Swap_DonationIsCreditedToNextSwapper` | Attack scenario |
+| SEC3 | P2 | `system/Attacks`: 3 × `test_Sandwich_*`; deadline and slippage boundary tests in `unit/*`; `AMM.t`: `test_RevertWhen_DeadlinePassed`, `test_RevertWhen_SwapSlippageExceeded` | Simulation + measurement, BVA |
+| SEC4 | P1 | `integration/NonStandardTokens`: all 12 (fee-on-transfer ×5, fee-on-top ×2, rebasing, no-return ×2, returns-false ×2) | Weird-token scaffolding |
+| SEC5 | P2 | `CRS.t`: `test_RevertWhen_SomeoneElseReveals`, `test_RevertWhen_RevealedTwice`; `integration/CommitRevealIntegration`: `test_Recommit_RestartsTheDelay` | Negative tests |
+| ROB1 | P3 | `unit/Deployment` (4), every `test_RevertWhen_*` in `unit/*`, `test_getAmountOut_OverflowCeiling`, `test_RevertWhen_SwapZeroAmountEvenWithDonationPresent`, `test_RevertWhen_SwapTokenWithHighestAddress`, `test_quote_ZeroReserveA_PanicsWithDivisionByZero` (F-01) | Partition, BVA |
+| MQ1 | P3 | `system/GasProbe`: `test_GasProbe_AllOperationsWithinBudget` + `scripts/gas_stats.py`; `.gas-snapshot` (CI) | Measurement + statistics |
+| MQ2 | P3 | CI `forge build --sizes` | Measurement |
+| MQ3 | P2 | `unit/Pricing`: `testFuzz_getAmountOut_MatchesReference`, `test_quote_RoundsDown`, `testFuzz_quote_IsExactFloor`; `unit/RemoveLiquidity`: `test_Removal_RoundsDownInPoolsFavour`; `symbolic`: `check_quote_NeverRoundsUp` (**proved**) | Differential, symbolic |
+| QR1 | P4 | [review.md](review.md) checklist and findings F-09/F-10; CI `fmt` and `lint` | Review + static analysis |
 
 ## 8. Completion criteria
 
@@ -171,6 +172,17 @@ Testing is complete for this phase when every target in [results.md §Targets](r
 
 ## 10. Evolution log
 
-| Date | Version | Change | Reason |
-|---|---|---|---|
-| 2026-11-28 | v1 | First plan written before the new tests: requirements, priorities, scaffolding, instrumentation, planned traceability | Plan first, then tests (TDD-style) |
+Each entry records what changed in the plan or the test set, and **why**. The commit hashes are the evidence.
+
+| Date | Version | Change | Reason | Commit |
+|---|---|---|---|---|
+| 2026-11-28 | v1 | Plan written before any new tests: requirements, priorities, scaffolding, instrumentation, planned traceability | Plan first, then tests | `75c69c7` |
+| 2026-11-28 | — | Unit suite (51 tests) + 4 token mocks + shared base | Implements the P2/P3 unit rows of §7 | `ee58541` |
+| 2026-11-28 | — | Integration suite (21 tests). **The first run had 7 failures, all caused by test bugs:** the pool helper never seeded liquidity, and the fee-token mock's expected error was wrong | Testing the tests: the failures were in the scaffolding, not the SUT. Fixed in the tests only | `6118496` |
+| 2026-11-28 | — | System suite + gas probe. **Changed:** gas measured with cold storage (`vm.cool`) | Without it, later calls in a test look cheaper than real transactions (warm-access discount) | `71379fd` |
+| 2026-11-28 | — | Invariant + symbolic suites. **Added bounded exhaustive testing**, not in v1 | Two symbolic properties timed out (non-linear 256-bit arithmetic). The plan needed a fallback with comparable strength. The domain was also cut from 40 to 32 because the test reached 95% of the gas limit | `029f289` |
+| 2026-11-28 | — | **Added `FeeOnTopToken` + 2 tests** | **Coverage** showed the `KInvariantViolated` branch never ran. The new token reaches it and also revealed finding F-07 | `de3bca7` |
+| 2026-11-28 | — | **Added 9 tests** to kill 11 surviving mutants; **added `RebasingToken`** | **Mutation testing** exposed 11 test-suite weaknesses (address-order assumption, both-minimum case, token1 dust, …). The first rebasing test expected the wrong behaviour and was corrected (F-08) | `4cedace` |
+| 2026-11-28 | — | CI pipeline extended to 7 jobs; Slither and lint triage; gas snapshot | LO5: make every result an enforced, repeatable gate | `0e3870f` |
+| 2026-11-28 | — | `fixes` branch: formatting (F-09); **TDD red → green for F-01**; comment fixes (F-10) | Fix findings test-first without touching the submitted code on `main` | `696de7c`, `457c7cf` (red), `963bb38` (green), `62c82c3` |
+| 2026-11-28 | v2 | §7 rewritten with the actual test names; results and targets recorded in results.md | Close the loop: plan → tests → measured adequacy | this commit |
