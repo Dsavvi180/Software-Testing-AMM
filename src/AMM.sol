@@ -26,7 +26,7 @@ contract AMM is ERC20, ReentrancyGuard { /// ERC20 is an industry technical stan
     /// @notice Swap fee of 0.3%: only 997/1000 of the input counts towards the price.
     ///         The fee stays in the pool, so k grows and LPs earn it. 
     /// We use 997/1000 (fixed point arithmetic) to represent 99.7% to avoid floating point arithmetic rounding errors
-    uint256 public constant FEE_NUMERATOR = 997;
+    uint256 public constant FEE_NUMERATOR = 998;
     uint256 public constant FEE_DENOMINATOR = 1000;
 
     /// @dev OpenZeppelin v5 forbids minting to address(0), permanent burn address because no one holds the private key to generate 
