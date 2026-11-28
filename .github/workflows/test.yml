@@ -1,3 +1,7 @@
+# CI pipeline for the AMM. Design and rationale: docs/testing/ci.md (LO5).
+#
+# Every push and pull request runs the fast gates (quality → tests → coverage / gas / static analysis / symbolic).
+# Mutation testing is slow (the whole suite runs once per mutant), so it runs nightly and on demand.
 name: CI
 
 permissions: {}
@@ -6,10 +10,16 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * *" # nightly at 03:00 UTC: mutation testing
+
+env:
+  FOUNDRY_VERSION: v1.10.0 # pinned so CI results match local results exactly
 
 jobs:
-  check:
-    name: Foundry project
+  # 1. Cheapest checks first: if the code does not format, build or fit the size limit, stop here.
+  quality:
+    name: Format, build, size, lint
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -18,18 +28,154 @@ jobs:
         with:
           persist-credentials: false
           submodules: recursive
-
-      - name: Install Foundry
-        uses: foundry-rs/foundry-toolchain@v1
-
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: ${{ env.FOUNDRY_VERSION }}
       - name: Show Forge version
         run: forge --version
-
-      - name: Run Forge fmt
-        run: forge fmt --check
-
-      - name: Run Forge build
+      - name: Format check (tests, scripts)
+        run: forge fmt --check test script
+      # src/ is frozen on main exactly as submitted for the AMM coursework, and AMM.sol has known formatting issues
+      # (review finding F-09). On main this step only warns; on every other branch, including `fixes`, it must pass.
+      - name: Format check (src)
+        run: forge fmt --check src
+        continue-on-error: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build with contract sizes (fails above the EIP-170 limit, requirement MQ2)
         run: forge build --sizes
+      - name: Lint src (high/medium severity must be clean)
+        run: forge lint src --severity high --severity med --deny warnings
 
-      - name: Run Forge tests
-        run: forge test -vvv
+  # 2. The full test suite with the thorough `ci` profile: 10,000 fuzz runs, 512 × 100 invariant campaigns.
+  test:
+    name: Unit, integration, system, fuzz and invariant tests
+    needs: quality
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      FOUNDRY_PROFILE: ci
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: ${{ env.FOUNDRY_VERSION }}
+      - name: Run tests
+        run: forge test -vv
+
+  # 3. Coverage gate: fails if line/function coverage < 100% or branch coverage < 95% (docs/testing/results.md).
+  coverage:
+    name: Coverage gate
+    needs: quality
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: ${{ env.FOUNDRY_VERSION }}
+      - name: Measure coverage of src/
+        run: forge coverage --no-match-coverage "(test|script|lib)" --report summary --report lcov --report-file lcov.info
+      - name: Enforce coverage targets
+        run: python3 scripts/check_coverage.py lcov.info
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lcov
+          path: lcov.info
+
+  # 4. Gas regression gate (requirement MQ1): per-test snapshot within 5%, and worst-case gas within budget.
+  gas:
+    name: Gas budgets and regression
+    needs: quality
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: ${{ env.FOUNDRY_VERSION }}
+      # Fuzz and invariant tests are excluded: their gas is an average over random inputs and differs every run.
+      - name: Gas snapshot check (±5%)
+        run: forge snapshot --check --tolerance 5 --no-match-test "testFuzz|invariant"
+      - name: Gas probe (worst case per operation vs budget)
+        run: GAS_PROBE=true forge test --match-test GasProbe
+      - name: Gas statistics (fails if any operation is over budget)
+        run: python3 scripts/gas_stats.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gas
+          path: docs/testing/evidence/gas-*
+
+  # 5. Static analysis with Slither: fails on any high-impact finding.
+  slither:
+    name: Static analysis (Slither)
+    needs: quality
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: ${{ env.FOUNDRY_VERSION }}
+      - name: Install Slither
+        run: pipx install slither-analyzer==0.11.6
+      - name: Run Slither on src/
+        run: slither . --filter-paths "lib/|test/" --fail-high
+
+  # 6. Symbolic proofs of the two properties the solver can prove (the others time out; see results.md).
+  symbolic:
+    name: Symbolic proofs
+    needs: quality
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: ${{ env.FOUNDRY_VERSION }}
+      - name: Install z3
+        run: sudo apt-get update && sudo apt-get install -y z3
+      - name: Prove pricing properties
+        run: >
+          forge test --symbolic --match-path "test/symbolic/*"
+          --match-test "NeverEmptiesReserve|NeverRoundsUp" --symbolic-solver z3 --symbolic-timeout 120
+
+  # 7. Mutation testing (nightly or manual only: it takes several minutes). It measures how good the TESTS are.
+  mutation:
+    name: Mutation testing
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: ${{ env.FOUNDRY_VERSION }}
+      - name: Mutate src/ and run the whole suite against each mutant
+        run: forge test --mutate src/AMM.sol src/CommitRevealSwap.sol 2>&1 | tee mutation-report.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mutation-report
+          path: mutation-report.txt

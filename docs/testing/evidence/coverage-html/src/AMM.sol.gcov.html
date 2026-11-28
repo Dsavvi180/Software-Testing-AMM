@@ -37,7 +37,7 @@
           </tr>
           <tr>
             <td class="headerItem">Test Date:</td>
-            <td class="headerValue">2026-11-28 03:15:03</td>
+            <td class="headerValue">2026-11-28 03:31:43</td>
             <td></td>
             <td class="headerItem">Functions:</td>
             <td class="headerCovTableEntryHi">100.0&nbsp;%</td>
@@ -136,19 +136,19 @@
 <span id="L65"><span class="lineNum">      65</span>                 :             :     /// @notice Rejects transactions executed after the user's deadline, so a transaction held</span>
 <span id="L66"><span class="lineNum">      66</span>                 :             :     ///         back in the mempool cannot be executed later at a worse price. </span>
 <span id="L67"><span class="lineNum">      67</span>                 :             :     ///         Validators can shift block.timestamp by only a few seconds, which is harmless here.</span>
-<span id="L68"><span class="lineNum">      68</span>                 :<span class="tlaGNC">        3952 :     modifier ensure(uint256 deadline) {</span></span>
+<span id="L68"><span class="lineNum">      68</span>                 :<span class="tlaGNC">        3967 :     modifier ensure(uint256 deadline) {</span></span>
 <span id="L69"><span class="lineNum">      69</span>                 :             :         // forge-lint: disable-next-line(block-timestamp)</span>
-<span id="L70"><span class="lineNum">      70</span>            [<span class="tlaGBC" title="branch 0 was taken 1 time"> + </span>]:<span class="tlaGNC">        3952 :         if (block.timestamp &gt; deadline) revert Expired();</span></span>
+<span id="L70"><span class="lineNum">      70</span>            [<span class="tlaGBC" title="branch 0 was taken 1 time"> + </span>]:<span class="tlaGNC">        3967 :         if (block.timestamp &gt; deadline) revert Expired();</span></span>
 <span id="L71"><span class="lineNum">      71</span>                 :             :         _;</span>
 <span id="L72"><span class="lineNum">      72</span>                 :             :     }</span>
 <span id="L73"><span class="lineNum">      73</span>                 :             : </span>
 <span id="L74"><span class="lineNum">      74</span>                 :             :     /// @param _token0 First token of the pair.</span>
 <span id="L75"><span class="lineNum">      75</span>                 :             :     /// @param _token1 Second token of the pair.</span>
-<span id="L76"><span class="lineNum">      76</span>                 :<span class="tlaGNC">         129 :     constructor(IERC20 _token0, IERC20 _token1) ERC20(&quot;AMM Liquidity Token&quot;, &quot;AMM-LP&quot;) {</span></span>
-<span id="L77"><span class="lineNum">      77</span>            [<span class="tlaGBC" title="branch 0 was taken 2 times"> + </span>]:<span class="tlaGNC">         129 :         if (address(_token0) == address(0) || address(_token1) == address(0)) revert ZeroAddress();</span></span>
-<span id="L78"><span class="lineNum">      78</span>            [<span class="tlaGBC" title="branch 0 was taken 2 times"> + </span>]:<span class="tlaGNC">         127 :         if (address(_token0) == address(_token1)) revert IdenticalTokens();</span></span>
-<span id="L79"><span class="lineNum">      79</span>                 :<span class="tlaGNC">         125 :         token0 = _token0;</span></span>
-<span id="L80"><span class="lineNum">      80</span>                 :<span class="tlaGNC">         125 :         token1 = _token1;</span></span>
+<span id="L76"><span class="lineNum">      76</span>                 :<span class="tlaGNC">         142 :     constructor(IERC20 _token0, IERC20 _token1) ERC20(&quot;AMM Liquidity Token&quot;, &quot;AMM-LP&quot;) {</span></span>
+<span id="L77"><span class="lineNum">      77</span>            [<span class="tlaGBC" title="branch 0 was taken 2 times"> + </span>]:<span class="tlaGNC">         142 :         if (address(_token0) == address(0) || address(_token1) == address(0)) revert ZeroAddress();</span></span>
+<span id="L78"><span class="lineNum">      78</span>            [<span class="tlaGBC" title="branch 0 was taken 2 times"> + </span>]:<span class="tlaGNC">         140 :         if (address(_token0) == address(_token1)) revert IdenticalTokens();</span></span>
+<span id="L79"><span class="lineNum">      79</span>                 :<span class="tlaGNC">         138 :         token0 = _token0;</span></span>
+<span id="L80"><span class="lineNum">      80</span>                 :<span class="tlaGNC">         138 :         token1 = _token1;</span></span>
 <span id="L81"><span class="lineNum">      81</span>                 :             :     }</span>
 <span id="L82"><span class="lineNum">      82</span>                 :             : </span>
 <span id="L83"><span class="lineNum">      83</span>                 :             :     /*//////////////////////////////////////////////////////////////</span>
@@ -160,82 +160,82 @@
 <span id="L89"><span class="lineNum">      89</span>                 :             :     ///         the user states the maximum they will give (`amountXDesired`) and the minimum</span>
 <span id="L90"><span class="lineNum">      90</span>                 :             :     ///         they accept being used (`amountXMin`, slippage protection).</span>
 <span id="L91"><span class="lineNum">      91</span>                 :             :     /// @return liquidity Number of LP tokens minted to the caller.</span>
-<span id="L92"><span class="lineNum">      92</span>                 :<span class="tlaGNC">        3953 :     function addLiquidity(</span></span>
+<span id="L92"><span class="lineNum">      92</span>                 :<span class="tlaGNC">        3968 :     function addLiquidity(</span></span>
 <span id="L93"><span class="lineNum">      93</span>                 :             :         uint256 amount0Desired,</span>
 <span id="L94"><span class="lineNum">      94</span>                 :             :         uint256 amount1Desired,</span>
 <span id="L95"><span class="lineNum">      95</span>                 :             :         uint256 amount0Min,</span>
 <span id="L96"><span class="lineNum">      96</span>                 :             :         uint256 amount1Min,</span>
 <span id="L97"><span class="lineNum">      97</span>                 :             :         uint256 deadline</span>
 <span id="L98"><span class="lineNum">      98</span>                 :             :     ) external nonReentrant ensure(deadline) returns (uint256 liquidity) {</span>
-<span id="L99"><span class="lineNum">      99</span>                 :<span class="tlaGNC">        3951 :         uint256 r0 = reserve0;</span></span>
-<span id="L100"><span class="lineNum">     100</span>                 :<span class="tlaGNC">        3951 :         uint256 r1 = reserve1;</span></span>
-<span id="L101"><span class="lineNum">     101</span>                 :<span class="tlaGNC">        3951 :         uint256 supply = totalSupply();</span></span>
+<span id="L99"><span class="lineNum">      99</span>                 :<span class="tlaGNC">        3966 :         uint256 r0 = reserve0;</span></span>
+<span id="L100"><span class="lineNum">     100</span>                 :<span class="tlaGNC">        3966 :         uint256 r1 = reserve1;</span></span>
+<span id="L101"><span class="lineNum">     101</span>                 :<span class="tlaGNC">        3966 :         uint256 supply = totalSupply();</span></span>
 <span id="L102"><span class="lineNum">     102</span>                 :             : </span>
 <span id="L103"><span class="lineNum">     103</span>                 :             :         // 1. Decide how much of each token to take.</span>
-<span id="L104"><span class="lineNum">     104</span>                 :<span class="tlaGNC">        3951 :         uint256 amount0;</span></span>
-<span id="L105"><span class="lineNum">     105</span>                 :<span class="tlaGNC">        3951 :         uint256 amount1;</span></span>
-<span id="L106"><span class="lineNum">     106</span>         [<span class="tlaGBC" title="branch 0 was taken 1121 times"> + </span><span class="tlaGBC" title="branch 1 was taken 2830 times"> + </span>]:<span class="tlaGNC">        3951 :         if (supply == 0) {</span></span>
+<span id="L104"><span class="lineNum">     104</span>                 :<span class="tlaGNC">        3966 :         uint256 amount0;</span></span>
+<span id="L105"><span class="lineNum">     105</span>                 :<span class="tlaGNC">        3966 :         uint256 amount1;</span></span>
+<span id="L106"><span class="lineNum">     106</span>         [<span class="tlaGBC" title="branch 0 was taken 1133 times"> + </span><span class="tlaGBC" title="branch 1 was taken 2833 times"> + </span>]:<span class="tlaGNC">        3966 :         if (supply == 0) {</span></span>
 <span id="L107"><span class="lineNum">     107</span>                 :             :             // First deposit sets the initial price, so take exactly what was offered.</span>
-<span id="L108"><span class="lineNum">     108</span>                 :<span class="tlaGNC">        1121 :             (amount0, amount1) = (amount0Desired, amount1Desired);</span></span>
+<span id="L108"><span class="lineNum">     108</span>                 :<span class="tlaGNC">        1133 :             (amount0, amount1) = (amount0Desired, amount1Desired);</span></span>
 <span id="L109"><span class="lineNum">     109</span>                 :             :         } else {</span>
 <span id="L110"><span class="lineNum">     110</span>                 :             :             // Later deposits must match the current ratio r0 : r1 so the price is unchanged.</span>
-<span id="L111"><span class="lineNum">     111</span>                 :<span class="tlaGNC">        2830 :             uint256 amount1Optimal = quote(amount0Desired, r0, r1);</span></span>
-<span id="L112"><span class="lineNum">     112</span>         [<span class="tlaGBC" title="branch 0 was taken 1737 times"> + </span><span class="tlaGBC" title="branch 1 was taken 1092 times"> + </span>]:<span class="tlaGNC">        2829 :             if (amount1Optimal &lt;= amount1Desired) {</span></span>
-<span id="L113"><span class="lineNum">     113</span>                 :<span class="tlaGNC">        1737 :                 (amount0, amount1) = (amount0Desired, amount1Optimal);</span></span>
+<span id="L111"><span class="lineNum">     111</span>                 :<span class="tlaGNC">        2833 :             uint256 amount1Optimal = quote(amount0Desired, r0, r1);</span></span>
+<span id="L112"><span class="lineNum">     112</span>         [<span class="tlaGBC" title="branch 0 was taken 1729 times"> + </span><span class="tlaGBC" title="branch 1 was taken 1103 times"> + </span>]:<span class="tlaGNC">        2832 :             if (amount1Optimal &lt;= amount1Desired) {</span></span>
+<span id="L113"><span class="lineNum">     113</span>                 :<span class="tlaGNC">        1729 :                 (amount0, amount1) = (amount0Desired, amount1Optimal);</span></span>
 <span id="L114"><span class="lineNum">     114</span>                 :             :             } else {</span>
-<span id="L115"><span class="lineNum">     115</span>                 :<span class="tlaGNC">        1092 :                 (amount0, amount1) = (quote(amount1Desired, r1, r0), amount1Desired);</span></span>
+<span id="L115"><span class="lineNum">     115</span>                 :<span class="tlaGNC">        1103 :                 (amount0, amount1) = (quote(amount1Desired, r1, r0), amount1Desired);</span></span>
 <span id="L116"><span class="lineNum">     116</span>                 :             :             }</span>
 <span id="L117"><span class="lineNum">     117</span>                 :             :         }</span>
-<span id="L118"><span class="lineNum">     118</span>            [<span class="tlaGBC" title="branch 0 was taken 3 times"> + </span>]:<span class="tlaGNC">        3950 :         if (amount0 &lt; amount0Min || amount1 &lt; amount1Min) revert SlippageExceeded();</span></span>
+<span id="L118"><span class="lineNum">     118</span>            [<span class="tlaGBC" title="branch 0 was taken 4 times"> + </span>]:<span class="tlaGNC">        3965 :         if (amount0 &lt; amount0Min || amount1 &lt; amount1Min) revert SlippageExceeded();</span></span>
 <span id="L119"><span class="lineNum">     119</span>                 :             : </span>
 <span id="L120"><span class="lineNum">     120</span>                 :             :         // 2. Pull the tokens, then credit only what actually arrived (safe for fee-on-transfer tokens).</span>
-<span id="L121"><span class="lineNum">     121</span>                 :<span class="tlaGNC">        3947 :         token0.safeTransferFrom(msg.sender, address(this), amount0);</span></span>
-<span id="L122"><span class="lineNum">     122</span>                 :<span class="tlaGNC">        3945 :         token1.safeTransferFrom(msg.sender, address(this), amount1);</span></span>
-<span id="L123"><span class="lineNum">     123</span>                 :<span class="tlaGNC">        3945 :         uint256 received0 = token0.balanceOf(address(this)) - r0;</span></span>
-<span id="L124"><span class="lineNum">     124</span>                 :<span class="tlaGNC">        3945 :         uint256 received1 = token1.balanceOf(address(this)) - r1;</span></span>
+<span id="L121"><span class="lineNum">     121</span>                 :<span class="tlaGNC">        3961 :         token0.safeTransferFrom(msg.sender, address(this), amount0);</span></span>
+<span id="L122"><span class="lineNum">     122</span>                 :<span class="tlaGNC">        3959 :         token1.safeTransferFrom(msg.sender, address(this), amount1);</span></span>
+<span id="L123"><span class="lineNum">     123</span>                 :<span class="tlaGNC">        3959 :         uint256 received0 = token0.balanceOf(address(this)) - r0;</span></span>
+<span id="L124"><span class="lineNum">     124</span>                 :<span class="tlaGNC">        3959 :         uint256 received1 = token1.balanceOf(address(this)) - r1;</span></span>
 <span id="L125"><span class="lineNum">     125</span>                 :             : </span>
 <span id="L126"><span class="lineNum">     126</span>                 :             :         // 3. Mint LP tokens proportional to the contribution.</span>
-<span id="L127"><span class="lineNum">     127</span>         [<span class="tlaGBC" title="branch 0 was taken 1121 times"> + </span><span class="tlaGBC" title="branch 1 was taken 2824 times"> + </span>]:<span class="tlaGNC">        3945 :         if (supply == 0) {</span></span>
+<span id="L127"><span class="lineNum">     127</span>         [<span class="tlaGBC" title="branch 0 was taken 1133 times"> + </span><span class="tlaGBC" title="branch 1 was taken 2826 times"> + </span>]:<span class="tlaGNC">        3959 :         if (supply == 0) {</span></span>
 <span id="L128"><span class="lineNum">     128</span>                 :             :             // Geometric mean makes the initial share count independent of the chosen price.</span>
-<span id="L129"><span class="lineNum">     129</span>                 :<span class="tlaGNC">        1121 :             uint256 root = Math.sqrt(received0 * received1);</span></span>
-<span id="L130"><span class="lineNum">     130</span>            [<span class="tlaGBC" title="branch 0 was taken 2 times"> + </span>]:<span class="tlaGNC">        1121 :             if (root &lt;= MINIMUM_LIQUIDITY) revert InsufficientLiquidity();</span></span>
-<span id="L131"><span class="lineNum">     131</span>                 :<span class="tlaGNC">        1119 :             liquidity = root - MINIMUM_LIQUIDITY;</span></span>
-<span id="L132"><span class="lineNum">     132</span>                 :<span class="tlaGNC">        1119 :             _mint(DEAD, MINIMUM_LIQUIDITY); // permanently locked </span></span>
+<span id="L129"><span class="lineNum">     129</span>                 :<span class="tlaGNC">        1133 :             uint256 root = Math.sqrt(received0 * received1);</span></span>
+<span id="L130"><span class="lineNum">     130</span>            [<span class="tlaGBC" title="branch 0 was taken 2 times"> + </span>]:<span class="tlaGNC">        1133 :             if (root &lt;= MINIMUM_LIQUIDITY) revert InsufficientLiquidity();</span></span>
+<span id="L131"><span class="lineNum">     131</span>                 :<span class="tlaGNC">        1131 :             liquidity = root - MINIMUM_LIQUIDITY;</span></span>
+<span id="L132"><span class="lineNum">     132</span>                 :<span class="tlaGNC">        1131 :             _mint(DEAD, MINIMUM_LIQUIDITY); // permanently locked </span></span>
 <span id="L133"><span class="lineNum">     133</span>                 :             :         } else {</span>
 <span id="L134"><span class="lineNum">     134</span>                 :             :             // Share of the pool = share of the reserves contributed. Taking the minimum</span>
 <span id="L135"><span class="lineNum">     135</span>                 :             :             // (and rounding down) means a provider can never mint more than they paid for.</span>
-<span id="L136"><span class="lineNum">     136</span>                 :<span class="tlaGNC">        2824 :             liquidity = Math.min((received0 * supply) / r0, (received1 * supply) / r1);</span></span>
+<span id="L136"><span class="lineNum">     136</span>                 :<span class="tlaGNC">        2826 :             liquidity = Math.min((received0 * supply) / r0, (received1 * supply) / r1);</span></span>
 <span id="L137"><span class="lineNum">     137</span>                 :             :         }</span>
-<span id="L138"><span class="lineNum">     138</span>            [<span class="tlaGBC" title="branch 0 was taken 1 time"> + </span>]:<span class="tlaGNC">        3943 :         if (liquidity == 0) revert InsufficientLiquidity();</span></span>
+<span id="L138"><span class="lineNum">     138</span>            [<span class="tlaGBC" title="branch 0 was taken 65 times"> + </span>]:<span class="tlaGNC">        3957 :         if (liquidity == 0) revert InsufficientLiquidity();</span></span>
 <span id="L139"><span class="lineNum">     139</span>                 :             : </span>
-<span id="L140"><span class="lineNum">     140</span>                 :<span class="tlaGNC">        3942 :         _mint(msg.sender, liquidity);</span></span>
-<span id="L141"><span class="lineNum">     141</span>                 :<span class="tlaGNC">        3942 :         _sync();</span></span>
-<span id="L142"><span class="lineNum">     142</span>                 :<span class="tlaGNC">        3942 :         emit LiquidityAdded(msg.sender, received0, received1, liquidity);</span></span>
+<span id="L140"><span class="lineNum">     140</span>                 :<span class="tlaGNC">        3892 :         _mint(msg.sender, liquidity);</span></span>
+<span id="L141"><span class="lineNum">     141</span>                 :<span class="tlaGNC">        3892 :         _sync();</span></span>
+<span id="L142"><span class="lineNum">     142</span>                 :<span class="tlaGNC">        3892 :         emit LiquidityAdded(msg.sender, received0, received1, liquidity);</span></span>
 <span id="L143"><span class="lineNum">     143</span>                 :             :     }</span>
 <span id="L144"><span class="lineNum">     144</span>                 :             : </span>
 <span id="L145"><span class="lineNum">     145</span>                 :             :     /// @notice Burn LP tokens and withdraw the matching share of both reserves.</span>
 <span id="L146"><span class="lineNum">     146</span>                 :             :     /// @return amount0 Amount of token0 sent to the caller.</span>
 <span id="L147"><span class="lineNum">     147</span>                 :             :     /// @return amount1 Amount of token1 sent to the caller.</span>
-<span id="L148"><span class="lineNum">     148</span>                 :<span class="tlaGNC">        2716 :     function removeLiquidity(uint256 liquidity, uint256 amount0Min, uint256 amount1Min, uint256 deadline)</span></span>
+<span id="L148"><span class="lineNum">     148</span>                 :<span class="tlaGNC">        2673 :     function removeLiquidity(uint256 liquidity, uint256 amount0Min, uint256 amount1Min, uint256 deadline)</span></span>
 <span id="L149"><span class="lineNum">     149</span>                 :             :         external</span>
 <span id="L150"><span class="lineNum">     150</span>                 :             :         nonReentrant</span>
 <span id="L151"><span class="lineNum">     151</span>                 :             :         ensure(deadline)</span>
 <span id="L152"><span class="lineNum">     152</span>                 :             :         returns (uint256 amount0, uint256 amount1)</span>
 <span id="L153"><span class="lineNum">     153</span>                 :             :     {</span>
-<span id="L154"><span class="lineNum">     154</span>                 :<span class="tlaGNC">        2714 :         uint256 supply = totalSupply();</span></span>
+<span id="L154"><span class="lineNum">     154</span>                 :<span class="tlaGNC">        2671 :         uint256 supply = totalSupply();</span></span>
 <span id="L155"><span class="lineNum">     155</span>                 :             :         // Pro-rata share, rounded down in the pool's favour. Accumulated fees are included.</span>
-<span id="L156"><span class="lineNum">     156</span>                 :<span class="tlaGNC">        2714 :         amount0 = (liquidity * reserve0) / supply;</span></span>
-<span id="L157"><span class="lineNum">     157</span>                 :<span class="tlaGNC">        2714 :         amount1 = (liquidity * reserve1) / supply;</span></span>
-<span id="L158"><span class="lineNum">     158</span>            [<span class="tlaGBC" title="branch 0 was taken 51 times"> + </span>]:<span class="tlaGNC">        2714 :         if (amount0 == 0 || amount1 == 0) revert InsufficientLiquidity();</span></span>
-<span id="L159"><span class="lineNum">     159</span>            [<span class="tlaGBC" title="branch 0 was taken 2 times"> + </span>]:<span class="tlaGNC">        2663 :         if (amount0 &lt; amount0Min || amount1 &lt; amount1Min) revert SlippageExceeded();</span></span>
+<span id="L156"><span class="lineNum">     156</span>                 :<span class="tlaGNC">        2671 :         amount0 = (liquidity * reserve0) / supply;</span></span>
+<span id="L157"><span class="lineNum">     157</span>                 :<span class="tlaGNC">        2671 :         amount1 = (liquidity * reserve1) / supply;</span></span>
+<span id="L158"><span class="lineNum">     158</span>            [<span class="tlaGBC" title="branch 0 was taken 34 times"> + </span>]:<span class="tlaGNC">        2671 :         if (amount0 == 0 || amount1 == 0) revert InsufficientLiquidity();</span></span>
+<span id="L159"><span class="lineNum">     159</span>            [<span class="tlaGBC" title="branch 0 was taken 3 times"> + </span>]:<span class="tlaGNC">        2637 :         if (amount0 &lt; amount0Min || amount1 &lt; amount1Min) revert SlippageExceeded();</span></span>
 <span id="L160"><span class="lineNum">     160</span>                 :             : </span>
 <span id="L161"><span class="lineNum">     161</span>                 :             :         // Checks-effects-interactions: burn the shares before sending any tokens.</span>
-<span id="L162"><span class="lineNum">     162</span>                 :<span class="tlaGNC">        2661 :         _burn(msg.sender, liquidity);</span></span>
-<span id="L163"><span class="lineNum">     163</span>                 :<span class="tlaGNC">        2660 :         token0.safeTransfer(msg.sender, amount0);</span></span>
-<span id="L164"><span class="lineNum">     164</span>                 :<span class="tlaGNC">        2659 :         token1.safeTransfer(msg.sender, amount1);</span></span>
+<span id="L162"><span class="lineNum">     162</span>                 :<span class="tlaGNC">        2634 :         _burn(msg.sender, liquidity);</span></span>
+<span id="L163"><span class="lineNum">     163</span>                 :<span class="tlaGNC">        2633 :         token0.safeTransfer(msg.sender, amount0);</span></span>
+<span id="L164"><span class="lineNum">     164</span>                 :<span class="tlaGNC">        2632 :         token1.safeTransfer(msg.sender, amount1);</span></span>
 <span id="L165"><span class="lineNum">     165</span>                 :             : </span>
-<span id="L166"><span class="lineNum">     166</span>                 :<span class="tlaGNC">        2659 :         _sync();</span></span>
-<span id="L167"><span class="lineNum">     167</span>                 :<span class="tlaGNC">        2659 :         emit LiquidityRemoved(msg.sender, amount0, amount1, liquidity);</span></span>
+<span id="L166"><span class="lineNum">     166</span>                 :<span class="tlaGNC">        2632 :         _sync();</span></span>
+<span id="L167"><span class="lineNum">     167</span>                 :<span class="tlaGNC">        2632 :         emit LiquidityRemoved(msg.sender, amount0, amount1, liquidity);</span></span>
 <span id="L168"><span class="lineNum">     168</span>                 :             :     }</span>
 <span id="L169"><span class="lineNum">     169</span>                 :             : </span>
 <span id="L170"><span class="lineNum">     170</span>                 :             :     /*//////////////////////////////////////////////////////////////</span>
@@ -247,37 +247,37 @@
 <span id="L176"><span class="lineNum">     176</span>                 :             :     /// @param amountIn     Amount of `tokenIn` to sell.</span>
 <span id="L177"><span class="lineNum">     177</span>                 :             :     /// @param amountOutMin Minimum output accepted (slippage / sandwich-attack protection). [Report §4]</span>
 <span id="L178"><span class="lineNum">     178</span>                 :             :     /// @return amountOut   Amount of the other token sent to the caller.</span>
-<span id="L179"><span class="lineNum">     179</span>                 :<span class="tlaGNC">        6193 :     function swap(address tokenIn, uint256 amountIn, uint256 amountOutMin, uint256 deadline)</span></span>
+<span id="L179"><span class="lineNum">     179</span>                 :<span class="tlaGNC">        6211 :     function swap(address tokenIn, uint256 amountIn, uint256 amountOutMin, uint256 deadline)</span></span>
 <span id="L180"><span class="lineNum">     180</span>                 :             :         external</span>
 <span id="L181"><span class="lineNum">     181</span>                 :             :         nonReentrant</span>
 <span id="L182"><span class="lineNum">     182</span>                 :             :         ensure(deadline)</span>
 <span id="L183"><span class="lineNum">     183</span>                 :             :         returns (uint256 amountOut)</span>
 <span id="L184"><span class="lineNum">     184</span>                 :             :     {</span>
-<span id="L185"><span class="lineNum">     185</span>            [<span class="tlaGBC" title="branch 0 was taken 1 time"> + </span>]:<span class="tlaGNC">        6190 :         if (amountIn == 0) revert InsufficientAmount();</span></span>
+<span id="L185"><span class="lineNum">     185</span>            [<span class="tlaGBC" title="branch 0 was taken 2 times"> + </span>]:<span class="tlaGNC">        6208 :         if (amountIn == 0) revert InsufficientAmount();</span></span>
 <span id="L186"><span class="lineNum">     186</span>                 :             : </span>
 <span id="L187"><span class="lineNum">     187</span>                 :             :         // Work out the direction of the trade.</span>
-<span id="L188"><span class="lineNum">     188</span>                 :<span class="tlaGNC">        6189 :         bool zeroForOne = tokenIn == address(token0);</span></span>
-<span id="L189"><span class="lineNum">     189</span>            [<span class="tlaGBC" title="branch 0 was taken 2 times"> + </span>]:<span class="tlaGNC">        6189 :         if (!zeroForOne &amp;&amp; tokenIn != address(token1)) revert InvalidToken();</span></span>
-<span id="L190"><span class="lineNum">     190</span>         [<span class="tlaGBC" title="branch 0 was taken 2931 times"> + </span><span class="tlaGBC" title="branch 1 was taken 3256 times"> + </span>]:<span class="tlaGNC">        6187 :         (IERC20 tIn, IERC20 tOut) = zeroForOne ? (token0, token1) : (token1, token0);</span></span>
-<span id="L191"><span class="lineNum">     191</span>         [<span class="tlaGBC" title="branch 0 was taken 2931 times"> + </span><span class="tlaGBC" title="branch 1 was taken 3256 times"> + </span>]:<span class="tlaGNC">        6187 :         (uint256 rIn, uint256 rOut) = zeroForOne ? (reserve0, reserve1) : (reserve1, reserve0);</span></span>
-<span id="L192"><span class="lineNum">     192</span>                 :<span class="tlaGNC">        6187 :         uint256 kBefore = rIn * rOut;</span></span>
+<span id="L188"><span class="lineNum">     188</span>                 :<span class="tlaGNC">        6206 :         bool zeroForOne = tokenIn == address(token0);</span></span>
+<span id="L189"><span class="lineNum">     189</span>            [<span class="tlaGBC" title="branch 0 was taken 3 times"> + </span>]:<span class="tlaGNC">        6206 :         if (!zeroForOne &amp;&amp; tokenIn != address(token1)) revert InvalidToken();</span></span>
+<span id="L190"><span class="lineNum">     190</span>         [<span class="tlaGBC" title="branch 0 was taken 2937 times"> + </span><span class="tlaGBC" title="branch 1 was taken 3266 times"> + </span>]:<span class="tlaGNC">        6203 :         (IERC20 tIn, IERC20 tOut) = zeroForOne ? (token0, token1) : (token1, token0);</span></span>
+<span id="L191"><span class="lineNum">     191</span>         [<span class="tlaGBC" title="branch 0 was taken 2937 times"> + </span><span class="tlaGBC" title="branch 1 was taken 3266 times"> + </span>]:<span class="tlaGNC">        6203 :         (uint256 rIn, uint256 rOut) = zeroForOne ? (reserve0, reserve1) : (reserve1, reserve0);</span></span>
+<span id="L192"><span class="lineNum">     192</span>                 :<span class="tlaGNC">        6203 :         uint256 kBefore = rIn * rOut;</span></span>
 <span id="L193"><span class="lineNum">     193</span>                 :             : </span>
 <span id="L194"><span class="lineNum">     194</span>                 :             :         // Pull the input and measure what actually arrived.</span>
-<span id="L195"><span class="lineNum">     195</span>                 :<span class="tlaGNC">        6187 :         tIn.safeTransferFrom(msg.sender, address(this), amountIn);</span></span>
-<span id="L196"><span class="lineNum">     196</span>                 :<span class="tlaGNC">        6185 :         uint256 received = tIn.balanceOf(address(this)) - rIn;</span></span>
+<span id="L195"><span class="lineNum">     195</span>                 :<span class="tlaGNC">        6203 :         tIn.safeTransferFrom(msg.sender, address(this), amountIn);</span></span>
+<span id="L196"><span class="lineNum">     196</span>                 :<span class="tlaGNC">        6201 :         uint256 received = tIn.balanceOf(address(this)) - rIn;</span></span>
 <span id="L197"><span class="lineNum">     197</span>                 :             : </span>
 <span id="L198"><span class="lineNum">     198</span>                 :             :         // Price the trade with the constant-product formula (fee included).</span>
-<span id="L199"><span class="lineNum">     199</span>                 :<span class="tlaGNC">        6185 :         amountOut = getAmountOut(received, rIn, rOut);</span></span>
-<span id="L200"><span class="lineNum">     200</span>            [<span class="tlaGBC" title="branch 0 was taken 5 times"> + </span>]:<span class="tlaGNC">        6184 :         if (amountOut == 0) revert InsufficientAmount();</span></span>
-<span id="L201"><span class="lineNum">     201</span>            [<span class="tlaGBC" title="branch 0 was taken 37 times"> + </span>]:<span class="tlaGNC">        6179 :         if (amountOut &lt; amountOutMin) revert SlippageExceeded();</span></span>
+<span id="L199"><span class="lineNum">     199</span>                 :<span class="tlaGNC">        6200 :         amountOut = getAmountOut(received, rIn, rOut);</span></span>
+<span id="L200"><span class="lineNum">     200</span>            [<span class="tlaGBC" title="branch 0 was taken 45 times"> + </span>]:<span class="tlaGNC">        6199 :         if (amountOut == 0) revert InsufficientAmount();</span></span>
+<span id="L201"><span class="lineNum">     201</span>            [<span class="tlaGBC" title="branch 0 was taken 37 times"> + </span>]:<span class="tlaGNC">        6154 :         if (amountOut &lt; amountOutMin) revert SlippageExceeded();</span></span>
 <span id="L202"><span class="lineNum">     202</span>                 :             : </span>
-<span id="L203"><span class="lineNum">     203</span>                 :<span class="tlaGNC">        6142 :         tOut.safeTransfer(msg.sender, amountOut);</span></span>
-<span id="L204"><span class="lineNum">     204</span>                 :<span class="tlaGNC">        6141 :         _sync();</span></span>
+<span id="L203"><span class="lineNum">     203</span>                 :<span class="tlaGNC">        6117 :         tOut.safeTransfer(msg.sender, amountOut);</span></span>
+<span id="L204"><span class="lineNum">     204</span>                 :<span class="tlaGNC">        6116 :         _sync();</span></span>
 <span id="L205"><span class="lineNum">     205</span>                 :             : </span>
 <span id="L206"><span class="lineNum">     206</span>                 :             :         // Defence in depth: the product of the reserves must never decrease. </span>
-<span id="L207"><span class="lineNum">     207</span>            [<span class="tlaGBC" title="branch 0 was taken 1 time"> + </span>]:<span class="tlaGNC">        6141 :         if (reserve0 * reserve1 &lt; kBefore) revert KInvariantViolated();</span></span>
+<span id="L207"><span class="lineNum">     207</span>            [<span class="tlaGBC" title="branch 0 was taken 1 time"> + </span>]:<span class="tlaGNC">        6116 :         if (reserve0 * reserve1 &lt; kBefore) revert KInvariantViolated();</span></span>
 <span id="L208"><span class="lineNum">     208</span>                 :             : </span>
-<span id="L209"><span class="lineNum">     209</span>                 :<span class="tlaGNC">        6140 :         emit Swap(msg.sender, tokenIn, received, amountOut);</span></span>
+<span id="L209"><span class="lineNum">     209</span>                 :<span class="tlaGNC">        6115 :         emit Swap(msg.sender, tokenIn, received, amountOut);</span></span>
 <span id="L210"><span class="lineNum">     210</span>                 :             :     }</span>
 <span id="L211"><span class="lineNum">     211</span>                 :             : </span>
 <span id="L212"><span class="lineNum">     212</span>                 :             :     /*//////////////////////////////////////////////////////////////</span>
@@ -288,18 +288,18 @@
 <span id="L217"><span class="lineNum">     217</span>                 :             :     /// @dev    With fee factor g = 997/1000, keeping (x + g*dx)(y - dy) = x*y gives</span>
 <span id="L218"><span class="lineNum">     218</span>                 :             :     ///         dy = y*g*dx / (x + g*dx). Scaled by 1000 to stay in integers; division</span>
 <span id="L219"><span class="lineNum">     219</span>                 :             :     ///         rounds down, so the pool never pays out more than the formula allows.</span>
-<span id="L220"><span class="lineNum">     220</span>                 :<span class="tlaGNC">       34325 :     function getAmountOut(uint256 amountIn, uint256 reserveIn, uint256 reserveOut) public pure returns (uint256) {</span></span>
-<span id="L221"><span class="lineNum">     221</span>            [<span class="tlaGBC" title="branch 0 was taken 1 time"> + </span>]:<span class="tlaGNC">       40510 :         if (amountIn == 0) revert InsufficientAmount();</span></span>
-<span id="L222"><span class="lineNum">     222</span>            [<span class="tlaGBC" title="branch 0 was taken 3 times"> + </span>]:<span class="tlaGNC">       40509 :         if (reserveIn == 0 || reserveOut == 0) revert InsufficientLiquidity();</span></span>
-<span id="L223"><span class="lineNum">     223</span>                 :<span class="tlaGNC">       40506 :         uint256 amountInWithFee = amountIn * FEE_NUMERATOR;</span></span>
-<span id="L224"><span class="lineNum">     224</span>                 :<span class="tlaGNC">       40506 :         return (amountInWithFee * reserveOut) / (reserveIn * FEE_DENOMINATOR + amountInWithFee);</span></span>
+<span id="L220"><span class="lineNum">     220</span>                 :<span class="tlaGNC">       34328 :     function getAmountOut(uint256 amountIn, uint256 reserveIn, uint256 reserveOut) public pure returns (uint256) {</span></span>
+<span id="L221"><span class="lineNum">     221</span>            [<span class="tlaGBC" title="branch 0 was taken 1 time"> + </span>]:<span class="tlaGNC">       40528 :         if (amountIn == 0) revert InsufficientAmount();</span></span>
+<span id="L222"><span class="lineNum">     222</span>            [<span class="tlaGBC" title="branch 0 was taken 3 times"> + </span>]:<span class="tlaGNC">       40527 :         if (reserveIn == 0 || reserveOut == 0) revert InsufficientLiquidity();</span></span>
+<span id="L223"><span class="lineNum">     223</span>                 :<span class="tlaGNC">       40524 :         uint256 amountInWithFee = amountIn * FEE_NUMERATOR;</span></span>
+<span id="L224"><span class="lineNum">     224</span>                 :<span class="tlaGNC">       40524 :         return (amountInWithFee * reserveOut) / (reserveIn * FEE_DENOMINATOR + amountInWithFee);</span></span>
 <span id="L225"><span class="lineNum">     225</span>                 :             :     }</span>
 <span id="L226"><span class="lineNum">     226</span>                 :             : </span>
 <span id="L227"><span class="lineNum">     227</span>                 :             :     /// @notice Amount of token B with the same value as `amountA` at the current pool ratio</span>
 <span id="L228"><span class="lineNum">     228</span>                 :             :     ///         (no fee, no price impact). Used to keep deposits proportional. </span>
 <span id="L229"><span class="lineNum">     229</span>                 :<span class="tlaGNC">         362 :     function quote(uint256 amountA, uint256 reserveA, uint256 reserveB) public pure returns (uint256) {</span></span>
-<span id="L230"><span class="lineNum">     230</span>            [<span class="tlaGBC" title="branch 0 was taken 2 times"> + </span>]:<span class="tlaGNC">        4284 :         if (amountA == 0) revert InsufficientAmount();</span></span>
-<span id="L231"><span class="lineNum">     231</span>                 :<span class="tlaGNC">        4282 :         return (amountA * reserveB) / reserveA;</span></span>
+<span id="L230"><span class="lineNum">     230</span>            [<span class="tlaGBC" title="branch 0 was taken 2 times"> + </span>]:<span class="tlaGNC">        4298 :         if (amountA == 0) revert InsufficientAmount();</span></span>
+<span id="L231"><span class="lineNum">     231</span>                 :<span class="tlaGNC">        4296 :         return (amountA * reserveB) / reserveA;</span></span>
 <span id="L232"><span class="lineNum">     232</span>                 :             :     }</span>
 <span id="L233"><span class="lineNum">     233</span>                 :             : </span>
 <span id="L234"><span class="lineNum">     234</span>                 :             :     /*//////////////////////////////////////////////////////////////</span>
@@ -307,9 +307,9 @@
 <span id="L236"><span class="lineNum">     236</span>                 :             :     //////////////////////////////////////////////////////////////*/</span>
 <span id="L237"><span class="lineNum">     237</span>                 :             : </span>
 <span id="L238"><span class="lineNum">     238</span>                 :             :     /// @dev Record the pool's real balances as its reserves at the end of every state change. </span>
-<span id="L239"><span class="lineNum">     239</span>                 :<span class="tlaGNC">       12742 :     function _sync() private {</span></span>
-<span id="L240"><span class="lineNum">     240</span>                 :<span class="tlaGNC">       12742 :         reserve0 = token0.balanceOf(address(this));</span></span>
-<span id="L241"><span class="lineNum">     241</span>                 :<span class="tlaGNC">       12742 :         reserve1 = token1.balanceOf(address(this));</span></span>
+<span id="L239"><span class="lineNum">     239</span>                 :<span class="tlaGNC">       12640 :     function _sync() private {</span></span>
+<span id="L240"><span class="lineNum">     240</span>                 :<span class="tlaGNC">       12640 :         reserve0 = token0.balanceOf(address(this));</span></span>
+<span id="L241"><span class="lineNum">     241</span>                 :<span class="tlaGNC">       12640 :         reserve1 = token1.balanceOf(address(this));</span></span>
 <span id="L242"><span class="lineNum">     242</span>                 :             :     }</span>
 <span id="L243"><span class="lineNum">     243</span>                 :             : }</span>
         </pre>

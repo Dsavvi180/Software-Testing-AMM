@@ -1,0 +1,192 @@
+Compiling 24 files with Solc 0.8.39
+Solc 0.8.39 finished in 1.74s
+Compiler run successful!
+
+Ran 6 tests for test/CommitRevealSwap.t.sol:CommitRevealSwapTest
+[PASS] test_CommitThenReveal_ExecutesSwap() (gas: 299967)
+[PASS] test_RevertWhen_CommittedSlippageLimitNotMet() (gas: 219862)
+[PASS] test_RevertWhen_DetailsDoNotMatch() (gas: 104370)
+[PASS] test_RevertWhen_RevealInSameBlock() (gas: 103762)
+[PASS] test_RevertWhen_RevealedTwice() (gas: 267417)
+[PASS] test_RevertWhen_SomeoneElseReveals() (gas: 106172)
+Suite result: ok. 6 passed; 0 failed; 0 skipped; finished in 1.11ms (453.17µs CPU time)
+
+Ran 4 tests for test/unit/Deployment.t.sol:DeploymentTest
+[PASS] test_Constructor_AcceptsEitherTokenOrder() (gas: 2295734)
+[PASS] test_Constructor_SetsTokensMetadataAndEmptyState() (gas: 87679)
+[PASS] test_RevertWhen_AnyTokenIsZeroAddress() (gas: 477100)
+[PASS] test_RevertWhen_TokensIdentical() (gas: 477770)
+Suite result: ok. 4 passed; 0 failed; 0 skipped; finished in 802.00µs (249.58µs CPU time)
+
+Ran 1 test for test/system/Lifecycle.t.sol:LifecycleTest
+[PASS] test_Lifecycle_LPsEarnFees_EarlierLPEarnsMore() (gas: 7206419)
+Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 3.00ms (2.32ms CPU time)
+
+Ran 15 tests for test/unit/AddLiquidity.t.sol:AddLiquidityTest
+[PASS] test_DeadlineBoundary() (gas: 269895)
+[PASS] test_FirstDeposit_EmitsLiquidityAdded() (gas: 239869)
+[PASS] test_FirstDeposit_ExtremeRatioIsAllowed() (gas: 247584)
+[PASS] test_FirstDeposit_RevertWhen_OneSideIsZero() (gas: 99973)
+[PASS] test_FirstDeposit_RevertWhen_RootEqualsMinimum() (gas: 123261)
+[PASS] test_FirstDeposit_RootJustAboveMinimum_MintsOneShare() (gas: 247024)
+[PASS] test_LaterDeposit_EmitsLiquidityAdded() (gas: 357483)
+[PASS] test_LaterDeposit_ExactRatio_UsesBothAmounts() (gas: 365018)
+[PASS] test_LaterDeposit_ExcessToken0_TakesOnlyRatioAmount() (gas: 377834)
+[PASS] test_LaterDeposit_RevertWhen_Amount0Zero() (gas: 275004)
+[PASS] test_LaterDeposit_RevertWhen_BothMinimumsMissed() (gas: 276070)
+[PASS] test_LaterDeposit_RevertWhen_SharesWouldRoundToZero() (gas: 307675)
+[PASS] test_LaterDeposit_RoundingTieUsesFirstBranch() (gas: 397923)
+[PASS] test_LaterDeposit_SlippageBoundary_Token0() (gas: 393634)
+[PASS] test_LaterDeposit_SlippageBoundary_Token1() (gas: 392666)
+Suite result: ok. 15 passed; 0 failed; 0 skipped; finished in 2.97ms (1.36ms CPU time)
+
+Ran 12 tests for test/integration/NonStandardTokens.t.sol:NonStandardTokensTest
+[PASS] test_FeeOnTop_KCheckBlocksSwapThatWouldLowerK() (gas: 5018732)
+[PASS] test_FeeOnTop_WithdrawalLeaksValueFromRemainingLPs() (gas: 5183966)
+[PASS] test_FeeOnTransfer_CommitRevealRevertsSafely() (gas: 6157572)
+[PASS] test_FeeOnTransfer_DepositCreditsOnlyWhatArrived() (gas: 4792605)
+[PASS] test_FeeOnTransfer_SwapInIsPricedOnReceivedAmount() (gas: 5122010)
+[PASS] test_FeeOnTransfer_SwapOutKeepsPoolConsistent() (gas: 5109181)
+[PASS] test_FeeOnTransfer_WithdrawalKeepsPoolConsistent() (gas: 5107097)
+[PASS] test_NegativeRebase_NextTraderPaysTheDeficit() (gas: 5084831)
+[PASS] test_NoReturnToken_CommitRevealWorks() (gas: 6013937)
+[PASS] test_NoReturnToken_FullLifecycleWorks() (gas: 4908906)
+[PASS] test_RevertWhen_TokenReturnsFalseOnDeposit() (gas: 5026473)
+[PASS] test_RevertWhen_TokenReturnsFalseOnPayout() (gas: 5062783)
+Suite result: ok. 12 passed; 0 failed; 0 skipped; finished in 16.01ms (15.52ms CPU time)
+
+Ran 1 test for test/system/GasProbe.t.sol:GasProbeTest
+[PASS] test_GasProbe_AllOperationsWithinBudget() (gas: 121752588)
+Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 68.15ms (67.06ms CPU time)
+
+Ran 1 test for test/unit/PricingExhaustive.t.sol:PricingExhaustiveTest
+[PASS] test_Exhaustive_PricingPropertiesHoldForAllSmallInputs() (gas: 424699633)
+Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 211.34ms (209.90ms CPU time)
+
+Ran 5 tests for test/integration/Reentrancy.t.sol:ReentrancyTest
+[PASS] test_ReadOnlyReentrancy_ReservesAreStaleDuringCallback() (gas: 612534)
+[PASS] test_RevertWhen_ReenteringAddDuringRemove() (gas: 320216)
+[PASS] test_RevertWhen_ReenteringRemoveDuringAdd() (gas: 277023)
+[PASS] test_RevertWhen_ReenteringRevealDuringReveal() (gas: 361460)
+[PASS] test_RevertWhen_ReenteringSwapDuringSwap() (gas: 296558)
+Suite result: ok. 5 passed; 0 failed; 0 skipped; finished in 1.08ms (448.42µs CPU time)
+
+Ran 11 tests for test/unit/RemoveLiquidity.t.sol:RemoveLiquidityTest
+[PASS] test_EmitsLiquidityRemoved() (gas: 328703)
+[PASS] test_LastLPExits_PoolNeverEmpties() (gas: 339106)
+[PASS] test_PartialRemoval_IsProRata() (gas: 325264)
+[PASS] test_Removal_DustBoundary() (gas: 364006)
+[PASS] test_Removal_DustBoundary_Token1Side() (gas: 273578)
+[PASS] test_Removal_RoundsDownInPoolsFavour() (gas: 325157)
+[PASS] test_RemoveBalanceBoundary() (gas: 363769)
+[PASS] test_RevertWhen_BothMinimumsMissed() (gas: 273948)
+[PASS] test_RevertWhen_DeadlinePassed() (gas: 267213)
+[PASS] test_RevertWhen_RemoveZero() (gas: 273634)
+[PASS] test_SlippageBoundary() (gas: 403021)
+Suite result: ok. 11 passed; 0 failed; 0 skipped; finished in 1.80ms (1.21ms CPU time)
+
+Ran 13 tests for test/unit/Swap.t.sol:SwapTest
+[PASS] test_RevertWhen_SwapBeforeAnyLiquidity() (gas: 92053)
+[PASS] test_RevertWhen_SwapOutputRoundsToZero() (gas: 319150)
+[PASS] test_RevertWhen_SwapTokenWithHighestAddress() (gas: 268504)
+[PASS] test_RevertWhen_SwapZeroAddressToken() (gas: 268373)
+[PASS] test_RevertWhen_SwapZeroAmount() (gas: 270535)
+[PASS] test_RevertWhen_SwapZeroAmountEvenWithDonationPresent() (gas: 309500)
+[PASS] test_Swap_DeadlineEqualToNowPasses() (gas: 323036)
+[PASS] test_Swap_DonationIsCreditedToNextSwapper() (gas: 364797)
+[PASS] test_Swap_EmitsSwapEvent() (gas: 336260)
+[PASS] test_Swap_HugeTradeNeverEmptiesPool() (gas: 320805)
+[PASS] test_Swap_IndependentOfTokenAddressOrder() (gas: 2800042)
+[PASS] test_Swap_SlippageBoundary_ExactMinimumPasses() (gas: 332897)
+[PASS] test_Swap_Token1ForToken0_MatchesFormula() (gas: 344061)
+Suite result: ok. 13 passed; 0 failed; 0 skipped; finished in 4.34ms (1.06ms CPU time)
+
+Ran 15 tests for test/unit/Pricing.t.sol:PricingTest
+[PASS] testFuzz_getAmountOut_FeeNeverFavoursTrader(uint256,uint256,uint256) (runs: 10000, μ: 11449, ~: 11255)
+[PASS] testFuzz_getAmountOut_MatchesReference(uint256,uint256,uint256) (runs: 10000, μ: 12884, ~: 12690)
+[PASS] testFuzz_getAmountOut_MonotonicInInput(uint256,uint256,uint256,uint256) (runs: 10000, μ: 19950, ~: 20159)
+[PASS] testFuzz_getAmountOut_NeverEmptiesReserve(uint256,uint256,uint256) (runs: 10000, μ: 10867, ~: 10673)
+[PASS] testFuzz_getAmountOut_PreservesK(uint256,uint256,uint256) (runs: 10000, μ: 11727, ~: 11533)
+[PASS] testFuzz_quote_IsExactFloor(uint256,uint256,uint256) (runs: 10000, μ: 11425, ~: 11241)
+[PASS] test_RevertWhen_getAmountOut_EmptyReserve() (gas: 20640)
+[PASS] test_RevertWhen_getAmountOut_ZeroInput() (gas: 9935)
+[PASS] test_RevertWhen_quote_ZeroAmount() (gas: 10043)
+[PASS] test_getAmountOut_BoundaryOfZeroOutput() (gas: 16454)
+[PASS] test_getAmountOut_KnownValue() (gas: 8372)
+[PASS] test_getAmountOut_OverflowCeiling() (gas: 19477)
+[PASS] test_quote_KnownValue() (gas: 7713)
+[PASS] test_quote_RoundsDown() (gas: 15094)
+[PASS] test_quote_ZeroReserveA_PanicsWithDivisionByZero() (gas: 11057)
+Suite result: ok. 15 passed; 0 failed; 0 skipped; finished in 1.80s (2.96s CPU time)
+
+Ran 13 tests for test/AMM.t.sol:AMMTest
+[PASS] testFuzz_SwapNeverDecreasesK(uint256,bool) (runs: 10000, μ: 389257, ~: 389732)
+[PASS] test_DonationAttackDoesNotStealFromDepositor() (gas: 558078)
+[PASS] test_FeesAccrueToLiquidityProviders() (gas: 1154468)
+[PASS] test_FirstDeposit_MintsSqrtMinusMinimumLiquidity() (gas: 266894)
+[PASS] test_RemoveLiquidity_ReturnsProRataShare() (gas: 458241)
+[PASS] test_RevertWhen_AddLiquiditySlippageExceeded() (gas: 275930)
+[PASS] test_RevertWhen_DeadlinePassed() (gas: 271231)
+[PASS] test_RevertWhen_SwapInvalidToken() (gas: 268299)
+[PASS] test_RevertWhen_SwapSlippageExceeded() (gas: 307865)
+[PASS] test_RevertWhen_TokenIsZeroAddress() (gas: 477124)
+[PASS] test_RevertWhen_TokensIdentical() (gas: 477792)
+[PASS] test_SecondDeposit_IsProportionalAndTakesNoExcess() (gas: 377365)
+[PASS] test_Swap_MatchesFormulaAndIncreasesK() (gas: 368731)
+Suite result: ok. 13 passed; 0 failed; 0 skipped; finished in 1.81s (1.80s CPU time)
+
+Ran 10 tests for test/integration/CommitRevealIntegration.t.sol:CommitRevealIntegrationTest
+[PASS] testFuzz_Reveal_SameOutputAsDirectSwap(uint256,bool) (runs: 10000, μ: 314511, ~: 314686)
+[PASS] test_CommitAndReveal_EmitEvents() (gas: 250125)
+[PASS] test_Recommit_RestartsTheDelay() (gas: 140011)
+[PASS] test_Reveal_IndependentOfTokenAddressOrder() (gas: 4068804)
+[PASS] test_Reveal_LeavesNoTokensOrAllowanceBehind() (gas: 251747)
+[PASS] test_Reveal_ManyBlocksLaterStillWorks() (gas: 224601)
+[PASS] test_Reveal_Token1ForToken0() (gas: 271669)
+[PASS] test_RevertWhen_RevealAfterCommittedDeadline() (gas: 187505)
+[PASS] test_RevertWhen_RevealForeignToken_BeforeTouchingAnyToken() (gas: 218078)
+[PASS] test_RevertWhen_RevealTokenOutsidePair() (gas: 113519)
+Suite result: ok. 10 passed; 0 failed; 0 skipped; finished in 1.87s (1.87s CPU time)
+
+Ran 7 tests for test/system/Attacks.t.sol:AttacksTest
+[PASS] testFuzz_AddThenRemoveNeverProfits(uint256,uint256) (runs: 10000, μ: 458118, ~: 457884)
+[PASS] testFuzz_OthersCannotDiluteExistingLP(uint256,uint256) (runs: 10000, μ: 503398, ~: 503164)
+[PASS] testFuzz_RoundTripSwapNeverProfits(uint256) (runs: 10000, μ: 408508, ~: 409009)
+[PASS] test_InflationAttack_AttackerLosesVictimKeepsFunds() (gas: 663009)
+[PASS] test_Sandwich_ProfitIsCappedBySlippageTolerance() (gas: 19828608)
+[PASS] test_Sandwich_SlippageLimitMakesVictimTradeRevert() (gas: 493518)
+[PASS] test_Sandwich_UnprotectedVictimIsExploited() (gas: 524590)
+Suite result: ok. 7 passed; 0 failed; 0 skipped; finished in 1.87s (5.16s CPU time)
+
+Ran 1 test for test/invariant/AMMInvariants.t.sol:AMMInvariantsTest
+[PASS]
+AMMInvariantsTest invariants:
+[PASS] invariant_EveryLPCanAlwaysWithdraw
+[PASS] invariant_KNeverDecreasesOnSwap
+[PASS] invariant_PoolNeverEmpties
+[PASS] invariant_ReservesMatchBalances
+[PASS] invariant_SupplyEqualsSumOfHolders
+[PASS] invariant_ValuePerShareNeverDecreases
+[PASS] invariant_WrapperHoldsNoTokens
+ AMMInvariantsTest invariants (runs: 512, calls: 51200, reverts: 0)
+
+╭------------+-----------------+-------+---------+----------╮
+| Contract   | Selector        | Calls | Reverts | Discards |
++===========================================================+
+| AMMHandler | addLiquidity    | 8551  | 0       | 0        |
+|------------+-----------------+-------+---------+----------|
+| AMMHandler | commitAndReveal | 8543  | 0       | 0        |
+|------------+-----------------+-------+---------+----------|
+| AMMHandler | donate          | 8432  | 0       | 0        |
+|------------+-----------------+-------+---------+----------|
+| AMMHandler | passTime        | 8495  | 0       | 0        |
+|------------+-----------------+-------+---------+----------|
+| AMMHandler | removeLiquidity | 8679  | 0       | 0        |
+|------------+-----------------+-------+---------+----------|
+| AMMHandler | swap            | 8500  | 0       | 0        |
+╰------------+-----------------+-------+---------+----------╯
+
+Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 18.95s (18.94s CPU time)
+
+Ran 15 test suites in 18.95s (26.61s CPU time): 115 tests passed, 0 failed, 0 skipped (115 total tests)
+FOUNDRY_PROFILE=ci forge test 2>&1  30.41s user 0.29s system 147% cpu 20.870 total
