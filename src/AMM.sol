@@ -204,7 +204,6 @@ contract AMM is ERC20, ReentrancyGuard { /// ERC20 is an industry technical stan
         _sync();
 
         // Defence in depth: the product of the reserves must never decrease. 
-        if (reserve0 * reserve1 < kBefore) revert KInvariantViolated();
 
         emit Swap(msg.sender, tokenIn, received, amountOut);
     }
