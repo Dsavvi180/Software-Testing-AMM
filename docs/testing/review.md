@@ -57,7 +57,7 @@ Best practice before deploying real funds would be an **independent external aud
 | First-depositor share-inflation attack | ✅ | `MINIMUM_LIQUIDITY` locked plus internal reserves (tested: `test_InflationAttack_AttackerLosesVictimKeepsFunds`) |
 | Donation / balance manipulation | ✅ / ⚠️ F-02 | Prices and shares use stored reserves, not `balanceOf`. A donation is credited to the *next* caller (F-02, harmless to LPs) |
 | Reserve/balance desync | ✅ | `_sync()` after every state change (invariant `invariant_ReservesMatchBalances`) |
-| Constant-product invariant | ✅ | Formula plus an explicit k check (proved / exhaustive / fuzzed; branch covered by `test_FeeOnTop_KCheckBlocksSwapThatWouldLowerK`) |
+| Constant-product invariant | ✅ | Formula plus an explicit k check (exhaustive / fuzzed / invariant; branch covered by `test_FeeOnTop_KCheckBlocksSwapThatWouldLowerK`) |
 | Price-oracle manipulation | ⚠️ F-04 | No time-weighted average price (TWAP). Spot reserves can be moved within one transaction |
 | Weird ERC-20 behaviour | ⚠️ F-07, F-08 | Fee-on-transfer handled; fee-on-top and rebasing tokens are not |
 | Slippage and deadline on every user action | ✅ | `addLiquidity`, `removeLiquidity` and `swap` all take minimums and a deadline |

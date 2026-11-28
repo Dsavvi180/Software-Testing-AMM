@@ -62,8 +62,9 @@ This is the **test basis**, the list of requirements the testing must give evide
   - example-based tests with hand-computed values
   - boundary-value analysis on Δx (0, 1, normal, overflow)
   - a differential fuzz test against an exact 512-bit reference (`Math.mulDiv`)
-- **Why this approach:** examples give readable evidence, and the differential test checks every sampled input against an independent oracle.
-- **Limits:** fuzzing samples the input space rather than covering it. The symbolic test partly addresses this, but non-linear maths may exceed the solver.
+  - a bounded exhaustive check of every input combination up to 32
+- **Why this approach:** examples give readable evidence, the differential test checks every sampled input against an independent oracle, and the exhaustive check covers small inputs, where rounding matters most, completely.
+- **Limits:** fuzzing samples the input space rather than covering it. The exhaustive check is complete only on small inputs, so large inputs are only sampled.
 
 ### FR2: First deposit
 - **Statement:**
@@ -254,7 +255,7 @@ Budgets are the measured baseline (at commit `amm-submission`) plus regression h
 - **Approach:**
   - differential fuzzing against `Math.mulDiv` (exact 512-bit)
   - measuring the overflow ceiling, meaning the largest trade the pool can price for given reserves
-  - symbolic checks where the solver can manage
+  - a bounded exhaustive check of every input combination up to 32
 
 ---
 
@@ -277,5 +278,5 @@ Budgets are the measured baseline (at commit `amm-submission`) plus regression h
 |---|---|---|
 | Real MEV and transaction ordering | There is no public mempool or block builder in a local EVM | Sandwich simulation (SEC3); argued in review |
 | Behaviour with every real-world token | The mocks only model known weird behaviours | Mainnet-fork tests (future work) |
-| "Correct for all inputs" | Fuzzing samples; symbolic execution struggles with non-linear maths | Large fuzz campaigns plus the rule-of-three bound; symbolic checks where feasible |
+| "Correct for all inputs" | Fuzzing samples; the exhaustive check is complete only on small inputs; no formal proof | Large fuzz campaigns plus the rule-of-three bound; bounded exhaustive check of small inputs |
 | Read-only reentrancy by integrators | It harms *other* contracts, not the AMM | Manual review finding |

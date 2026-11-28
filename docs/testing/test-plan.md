@@ -40,7 +40,7 @@ The project follows a **V-model**: each design level has a matching test level. 
 ```
 Requirements (requirements.md) ─────────────────── System tests + invariants   (test/system, test/invariant)
    Architecture (AMM ↔ tokens ↔ wrapper) ───── Integration tests            (test/integration)
-      Detailed design (functions, formulas) ── Unit, fuzz, differential, symbolic tests (test/unit, test/symbolic)
+      Detailed design (functions, formulas) ── Unit, fuzz, differential, exhaustive tests (test/unit)
                          Code (src/)
 ```
 
@@ -114,7 +114,7 @@ v1 of this section listed the *planned* tests. It is kept in git at commit `75c6
 
 | Req | Pri. | Tests (file: function) | Technique |
 |---|---|---|---|
-| FR1 | P2 | `unit/Pricing`: `test_getAmountOut_KnownValue`, `test_getAmountOut_BoundaryOfZeroOutput`, `testFuzz_getAmountOut_MatchesReference`, `_MonotonicInInput`, `_FeeNeverFavoursTrader`; `unit/PricingExhaustive`: `test_Exhaustive_PricingPropertiesHoldForAllSmallInputs`; `unit/Swap`: `test_Swap_Token1ForToken0_MatchesFormula`, `test_Swap_IndependentOfTokenAddressOrder`; `AMM.t`: `test_Swap_MatchesFormulaAndIncreasesK`; `symbolic`: `check_getAmountOut_FeeNeverFavoursTrader` (unknown) | Example, BVA, differential, exhaustive, symbolic |
+| FR1 | P2 | `unit/Pricing`: `test_getAmountOut_KnownValue`, `test_getAmountOut_BoundaryOfZeroOutput`, `testFuzz_getAmountOut_MatchesReference`, `_MonotonicInInput`, `_FeeNeverFavoursTrader`; `unit/PricingExhaustive`: `test_Exhaustive_PricingPropertiesHoldForAllSmallInputs`; `unit/Swap`: `test_Swap_Token1ForToken0_MatchesFormula`, `test_Swap_IndependentOfTokenAddressOrder`; `AMM.t`: `test_Swap_MatchesFormulaAndIncreasesK` | Example, BVA, differential, exhaustive |
 | FR2 | P2 | `unit/AddLiquidity`: `test_FirstDeposit_RevertWhen_RootEqualsMinimum`, `_RootJustAboveMinimum_MintsOneShare`, `_RevertWhen_OneSideIsZero`, `_ExtremeRatioIsAllowed`; `AMM.t`: `test_FirstDeposit_MintsSqrtMinusMinimumLiquidity` | BVA, partition |
 | FR3 | P2 | `unit/AddLiquidity`: `test_LaterDeposit_ExactRatio_UsesBothAmounts`, `_ExcessToken0_TakesOnlyRatioAmount`, `_RoundingTieUsesFirstBranch`, `_SlippageBoundary_Token0/1`, `_RevertWhen_BothMinimumsMissed`; `unit/Pricing`: `test_quote_*`, `testFuzz_quote_IsExactFloor`; `AMM.t`: `test_SecondDeposit_IsProportionalAndTakesNoExcess` | Partition, BVA, fuzz |
 | FR4 | P2 | `unit/RemoveLiquidity`: `test_PartialRemoval_IsProRata`, `test_RemoveBalanceBoundary`; `system/Lifecycle`: `test_Lifecycle_LPsEarnFees_EarlierLPEarnsMore`; `AMM.t`: `test_RemoveLiquidity_ReturnsProRataShare`, `test_FeesAccrueToLiquidityProviders` | Example, scenario |
@@ -122,7 +122,7 @@ v1 of this section listed the *planned* tests. It is kept in git at commit `75c6
 | FR6 | P3 | `unit/AddLiquidity`: `test_FirstDeposit_EmitsLiquidityAdded`, `test_LaterDeposit_EmitsLiquidityAdded`; `unit/RemoveLiquidity`: `test_EmitsLiquidityRemoved`; `unit/Swap`: `test_Swap_EmitsSwapEvent`; `integration/CommitRevealIntegration`: `test_CommitAndReveal_EmitEvents`; `integration/NonStandardTokens`: `test_FeeOnTransfer_DepositCreditsOnlyWhatArrived` | Instrumentation (`expectEmit`) |
 | SR1 | P1 | `invariant`: `invariant_ReservesMatchBalances`, `invariant_KNeverDecreasesOnSwap`; `unit/Pricing`: `testFuzz_getAmountOut_PreservesK`; `AMM.t`: `testFuzz_SwapNeverDecreasesK`; `integration/NonStandardTokens`: `test_FeeOnTop_KCheckBlocksSwapThatWouldLowerK`; `system/Attacks`: `testFuzz_RoundTripSwapNeverProfits` | Invariant, fuzz, exhaustive |
 | SR2 | P1 | `invariant`: `invariant_ValuePerShareNeverDecreases`; `system/Attacks`: `testFuzz_OthersCannotDiluteExistingLP`, `testFuzz_AddThenRemoveNeverProfits`; `integration/NonStandardTokens`: `test_FeeOnTop_WithdrawalLeaksValueFromRemainingLPs` (shows the exception) | Invariant, fuzz |
-| SR3 | P1 | `invariant`: `invariant_PoolNeverEmpties`; `unit/RemoveLiquidity`: `test_LastLPExits_PoolNeverEmpties`; `unit/Swap`: `test_Swap_HugeTradeNeverEmptiesPool`; `unit/Pricing`: `testFuzz_getAmountOut_NeverEmptiesReserve`; `symbolic`: `check_getAmountOut_NeverEmptiesReserve` (**proved**) | Invariant, symbolic |
+| SR3 | P1 | `invariant`: `invariant_PoolNeverEmpties`; `unit/RemoveLiquidity`: `test_LastLPExits_PoolNeverEmpties`; `unit/Swap`: `test_Swap_HugeTradeNeverEmptiesPool`; `unit/Pricing`: `testFuzz_getAmountOut_NeverEmptiesReserve`; `unit/PricingExhaustive`: `test_Exhaustive_PricingPropertiesHoldForAllSmallInputs` | Invariant, fuzz, exhaustive |
 | LIV1 | P1 | `invariant`: `invariant_EveryLPCanAlwaysWithdraw`, `invariant_SupplyEqualsSumOfHolders` | Invariant + snapshot |
 | SEC1 | P1 | `integration/Reentrancy`: 4 × `test_RevertWhen_Reentering*`, `test_ReadOnlyReentrancy_ReservesAreStaleDuringCallback` | Attack scaffolding |
 | SEC2 | P1 | `system/Attacks`: `test_InflationAttack_AttackerLosesVictimKeepsFunds`; `AMM.t`: `test_DonationAttackDoesNotStealFromDepositor`; `unit/Swap`: `test_Swap_DonationIsCreditedToNextSwapper` | Attack scenario |
@@ -132,7 +132,7 @@ v1 of this section listed the *planned* tests. It is kept in git at commit `75c6
 | ROB1 | P3 | `unit/Deployment` (4), every `test_RevertWhen_*` in `unit/*`, `test_getAmountOut_OverflowCeiling`, `test_RevertWhen_SwapZeroAmountEvenWithDonationPresent`, `test_RevertWhen_SwapTokenWithHighestAddress`, `test_quote_ZeroReserveA_PanicsWithDivisionByZero` (F-01) | Partition, BVA |
 | MQ1 | P3 | `system/GasProbe`: `test_GasProbe_AllOperationsWithinBudget` + `scripts/gas_stats.py`; `.gas-snapshot` (CI) | Measurement + statistics |
 | MQ2 | P3 | CI `forge build --sizes` | Measurement |
-| MQ3 | P2 | `unit/Pricing`: `testFuzz_getAmountOut_MatchesReference`, `test_quote_RoundsDown`, `testFuzz_quote_IsExactFloor`; `unit/RemoveLiquidity`: `test_Removal_RoundsDownInPoolsFavour`; `symbolic`: `check_quote_NeverRoundsUp` (**proved**) | Differential, symbolic |
+| MQ3 | P2 | `unit/Pricing`: `testFuzz_getAmountOut_MatchesReference`, `test_quote_RoundsDown`, `testFuzz_quote_IsExactFloor`; `unit/RemoveLiquidity`: `test_Removal_RoundsDownInPoolsFavour` | Differential, fuzz, example |
 | QR1 | P4 | [review.md](review.md) checklist and findings F-09/F-10; CI `fmt` and `lint` | Review + static analysis |
 
 ## 8. Completion criteria
@@ -157,7 +157,7 @@ Testing is complete for this phase when every target in [results.md §Targets](r
 1. **Mocks are models, not real tokens.** A real token with behaviour we didn't think of (rebasing, pausable, blocklists, a different `decimals`) is untested. *Fix:* mainnet-fork tests against USDT, USDC and a rebasing token.
 2. **No real MEV environment.** The sandwich test places the attacker's transactions by hand. It cannot show what a real builder would do.
 3. **Invariant testing is only as good as the handler.** If the handler never produces some sequence (for example a swap in the same block as a large donation), the invariants are never checked there.
-4. **No formal proof.** Fuzzing and invariants give statistical confidence. Symbolic execution may not finish on the non-linear maths.
+4. **No formal proof.** Fuzzing and invariants give statistical confidence, and the exhaustive check is complete only on small inputs.
 5. **TDD is only partial**, because the original code was written with its tests rather than after them.
 6. **The `src/` freeze** means bugs found cannot be fixed on `main`, only on `fixes`.
 
@@ -185,4 +185,5 @@ Each entry records what changed in the plan or the test set, and **why**. The co
 | 2026-11-28 | — | **Added 9 tests** to kill 11 surviving mutants; **added `RebasingToken`** | **Mutation testing** exposed 11 test-suite weaknesses (address-order assumption, both-minimum case, token1 dust, …). The first rebasing test expected the wrong behaviour and was corrected (F-08) | `4cedace` |
 | 2026-11-28 | — | CI pipeline extended to 7 jobs; Slither and lint triage; gas snapshot | LO5: make every result an enforced, repeatable gate | `0e3870f` |
 | 2026-11-28 | — | `fixes` branch: formatting (F-09); **TDD red → green for F-01**; comment fixes (F-10) | Fix findings test-first without touching the submitted code on `main` | `696de7c`, `457c7cf` (red), `963bb38` (green), `62c82c3` |
-| 2026-11-28 | v2 | §7 rewritten with the actual test names; results and targets recorded in results.md | Close the loop: plan → tests → measured adequacy | this commit |
+| 2026-11-28 | v2 | §7 rewritten with the actual test names; results and targets recorded in results.md | Close the loop: plan → tests → measured adequacy | `194c022` |
+| 2026-11-28 | — | **Symbolic suite removed** (test file, CI job, docs); the bounded exhaustive check takes its place as target T7 | Only 2 of 4 properties could be proved, and both are also checked by fuzz tests. The suite added a solver dependency and a CI job for little extra evidence, so it was dropped to keep the suite focused | this commit |

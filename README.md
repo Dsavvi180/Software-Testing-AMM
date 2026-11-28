@@ -43,7 +43,6 @@ test/unit/          unit tests: examples, partitions, boundaries, differential +
 test/integration/   non-standard tokens, reentrancy attacks, commit-reveal ↔ AMM
 test/system/        multi-user lifecycle, attack scenarios, gas probe
 test/invariant/     stateful invariant campaign (handler + ghost variables)
-test/symbolic/      symbolic proofs (forge --symbolic)
 test/mocks/         scaffolding tokens (fee-on-transfer, fee-on-top, USDT-style, returns-false, reentrant, rebasing)
 ```
 
@@ -57,7 +56,6 @@ forge test                                            # all tests (fast local pr
 FOUNDRY_PROFILE=ci forge test                         # thorough: 10k fuzz runs, 512×100 invariants
 forge coverage --no-match-coverage "(test|script|lib)" # coverage of src/
 forge test --mutate src/AMM.sol src/CommitRevealSwap.sol   # mutation testing (several minutes)
-forge test --symbolic --match-path "test/symbolic/*" --symbolic-solver z3   # needs z3 or bitwuzla
 GAS_PROBE=true forge test --match-test GasProbe && python3 scripts/gas_stats.py   # gas statistics
 slither . --filter-paths "lib/|test/"                 # static analysis (pip install slither-analyzer)
 ```

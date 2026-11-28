@@ -23,7 +23,7 @@ A few properties of smart contracts drive every decision below:
 1. **Deployed code is immutable.** A bug cannot be patched after deployment. It must be caught before.
 2. **Bugs lose money directly.** An AMM holds other people's tokens. A rounding error or a missing check is an *exploit*, not an inconvenience, and anyone in the world can trigger it.
 3. **The environment is adversarial.** Users are assumed to be malicious. They choose arbitrary inputs, call functions in arbitrary orders, deploy hostile token contracts, and reorder transactions (MEV). Tests therefore have to cover hostile behaviour, not just normal use.
-4. **Execution is deterministic and cheap to simulate.** The EVM always gives the same result for the same inputs and state, and Foundry runs thousands of transactions per second locally. That makes heavy automated techniques practical: fuzzing, invariant campaigns, mutation testing and symbolic execution.
+4. **Execution is deterministic and cheap to simulate.** The EVM always gives the same result for the same inputs and state, and Foundry runs thousands of transactions per second locally. That makes heavy automated techniques practical: fuzzing, invariant campaigns, exhaustive checks and mutation testing.
 5. **Behaviour is defined by maths.** The core logic is a small set of formulas: the constant product, fees, and share issuance. These lend themselves to **properties** ("k never decreases") rather than only examples ("10 in gives 9.87 out").
 
 Points 2 and 3 are why security and safety requirements get top priority. Points 4 and 5 are why property-based techniques go so far beyond hand-written examples.
@@ -146,13 +146,13 @@ The levels follow the V-model (Y&P ch. 4, 20–22). Each level checks a differen
 - **Catches:** precision loss, wrong operation order, and premature overflow.
 - **Why here:** precision is a measurable requirement (MQ3). Real AMMs have lost funds to rounding and precision errors, and an independent exact oracle is the strongest practical check without formal proof.
 
-### B7. Symbolic execution
-*Y&P ch. 7 covers the theory; using an automated tool likely goes beyond the taught material.*
-- **What it is:** instead of concrete numbers, inputs are treated as **mathematical symbols**. The tool explores every path through the code and asks an SMT solver whether any input could violate an assertion. If the solver proves none exists, the property holds for **all** inputs, not just sampled ones.
-- **How:** `check_*` functions in [`test/symbolic/`](../../test/symbolic/), run with `forge test --symbolic`.
-- **Catches:** violations needing very specific inputs, which random fuzzing would almost never pick.
-- **Limits:** solvers struggle with **non-linear arithmetic**, meaning multiplication and division of two symbols, and that is exactly what an AMM uses. The tool may time out or need bounded inputs. Any timeout is reported honestly as a limitation in [results.md](results.md).
-- **Why here:** it is the only technique in this list that can turn "no counterexample found" into "no counterexample exists", for the properties the solver can handle.
+### B7. Bounded exhaustive testing
+*Likely beyond the taught material.*
+- **What it is:** run the code on **every** input combination in a small domain, instead of a sample. On that domain the check is complete: if it passes, no counterexample exists there.
+- **How:** [`test/unit/PricingExhaustive.t.sol`](../../test/unit/PricingExhaustive.t.sol) loops over every `dx`, `x` and `y` in 1..32 (32,768 cases) and checks three pricing properties on each.
+- **Catches:** off-by-one and wrong-direction rounding errors. These have their biggest relative effect on small values (1 wei is about 3% of 32), and a random fuzzer may never hit the exact combination that exposes them.
+- **Limits:** it says nothing about values outside the domain, and the domain size is limited by the per-test gas limit. Large values are left to differential fuzzing (B6).
+- **Why here:** the AMM's riskiest arithmetic is rounding, and rounding bugs concentrate at small values. This follows the *small-scope hypothesis* (Jackson, *Software Abstractions*): most bugs can be shown with small inputs, so checking all small inputs is strong evidence.
 
 ### B8. Structural coverage (Y&P ch. 12)
 - **What it is:** measures which **lines, statements, branches and functions** the test suite executes. This is an *adequacy criterion*: it judges the test suite, not the code.
@@ -209,7 +209,7 @@ No single technique is enough. Each covers a weakness of another:
 |---|---|
 | Examples only test chosen points | Partitioning and boundaries choose points systematically; fuzzing samples the rest |
 | Fuzzing samples single calls | Invariant testing samples *sequences* |
-| Sampling is never exhaustive | Symbolic execution proves some properties for all inputs |
+| Sampling is never exhaustive | Bounded exhaustive testing checks *every* small input, where rounding errors concentrate |
 | Coverage shows code ran, not that it was checked | Mutation testing checks that tests detect changes |
 | Tests cannot model MEV or external readers | Manual review and static analysis |
 | One-off results go stale | CI re-runs everything on every change |

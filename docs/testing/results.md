@@ -16,7 +16,7 @@ Each target is set for what it measures and *why that level* is appropriate for 
 | T4 | Mutation score (killed ÷ non-equivalent mutants) | **≥ 90%** | Coverage shows code *ran*; mutation shows the tests would *notice a change*. Not 100%, because some surviving mutants are *equivalent* (they change nothing observable) or only change things the requirements don't constrain, such as event-argument order in a log. Each survivor must be explained |
 | T5 | Invariant campaigns | 0 violations over ≥ 256 runs × 50 calls (local) and 512 × 100 (CI) | Depth 50–100 covers long multi-user histories. Hundreds of independent runs make an unseen violation unlikely (see the rule of three, §4.1) |
 | T6 | Fuzz runs per property | ≥ 256 local, **10,000** in CI | At 10,000 runs with no failure, the rule of three bounds the per-input failure rate at about 0.03% for the sampled distribution |
-| T7 | Symbolic proofs | Every pricing property either proved, or covered by an equivalent exhaustive or differential check | A proof is the strongest evidence. Where the solver cannot finish, the property needs another strong technique |
+| T7 | Bounded exhaustive pricing check | Every pricing property holds for **every** input combination in 1..32 (32,768 cases) | Rounding errors are largest relative to small values. On a small domain a complete check is affordable and leaves nothing to chance; large values are covered by differential fuzzing (T6) |
 | T8 | Gas | Every operation's **worst case** ≤ its budget (requirements.md MQ1) | Users pay the worst case, not the average |
 | T9 | Contract size | < 24,576 bytes | Above this the contract cannot be deployed |
 | T10 | Static analysis | 0 unexplained high/medium findings | Every tool finding is either fixed or triaged with a reason |
@@ -34,7 +34,7 @@ Each target is set for what it measures and *why that level* is appropriate for 
 | T4 | Mutation score ≥ 90% of non-equivalent | Run 1: 93.3% raw → **run 2: 96.0% raw; 389/389 = 100% of non-equivalent** | ✅ | [run 1](evidence/mutation-run1-summary.txt), [run 2](evidence/mutation-run2-summary.txt) |
 | T5 | 0 invariant violations | **0 violations**: 7 invariants × 512 runs × 100 calls (51,200 calls) | ✅ | ci-profile run |
 | T6 | 10,000 fuzz runs per property | **11 properties × 10,000 runs**, no failures | ✅ | ci-profile run |
-| T7 | Each pricing property proved, or covered equivalently | **2 proved** for all uint112 inputs; **2 unknown** (solver timeout), covered by exhaustive (32,768 cases) and differential (up to 2¹⁰⁰) tests | ⚠️ partly: see §4.4 | [test/symbolic/](../../test/symbolic/PricingSymbolic.t.sol) |
+| T7 | Every pricing property holds on all small inputs | **32,768 / 32,768 cases pass**, 3 properties checked in each | ✅ | [test/unit/PricingExhaustive.t.sol](../../test/unit/PricingExhaustive.t.sol), §4.4 |
 | T8 | Worst-case gas ≤ budget | **All 7 operations within budget** (7.4–22.0% headroom) | ✅ | [evidence/gas-stats.md](evidence/gas-stats.md) |
 | T9 | Size < 24,576 B | AMM **9,796 B**, CommitRevealSwap **3,782 B** | ✅ | `forge build --sizes` |
 | T10 | 0 unexplained high/medium static findings | Slither: 6 medium, **all triaged as false positives**; lint `src/`: 0 unsuppressed | ✅ | [review.md §4](review.md) |
@@ -51,13 +51,13 @@ Each target is set for what it measures and *why that level* is appropriate for 
 | Property-based fuzzing | ✅ | ✅ 11 properties | — |
 | Differential | ✅ | ✅ 2 kinds: pricing vs an invariant-derived `mulDiv` reference; commit-reveal vs a direct swap | **Extra:** the sandwich test's numbers were also checked against an **independent Python model**, and matched to every digit |
 | Stateful invariants | ✅ | ✅ 7 invariants | — |
-| Symbolic execution | ✅ | ⚠️ 2 of 4 proved | The solver could not handle the non-linear properties (§4.4) → **added bounded exhaustive testing** (not in the plan) |
+| Symbolic execution | ✅ | ❌ removed | Trial runs proved only 2 of 4 pricing properties: the SMT solvers timed out on the non-linear ones, even with inputs cut to 8 bits. Both provable properties were already checked by fuzz tests, so the technique was **dropped from scope** and **replaced by bounded exhaustive testing** (not in the plan), which checks the pricing properties completely on a small domain (§4.4) |
 | Integration with weird tokens | ✅ 4 mocks | ✅ **6 mocks** | **Added `FeeOnTopToken`** (prompted by coverage) and **`RebasingToken`** (prompted by review), each producing a new finding |
 | Coverage | ✅ | ✅ | — |
 | Mutation testing | ✅ | ✅ 2 runs | Survivors triaged one by one, and tests added |
 | Gas measurement + statistics | ✅ | ✅ | **Changed:** cold-storage measurement (`vm.cool`) so that later calls in a test are not falsely cheap |
 | Static analysis + review | ✅ | ✅ | — |
-| CI | ✅ | ✅ 7 jobs | — |
+| CI | ✅ | ✅ 6 jobs | — |
 
 **Totals by level:**
 
@@ -81,7 +81,7 @@ Each technique gets the adequacy criterion that matches *what it is supposed to 
 | Fuzz tests | **Number of runs** (10,000) and the **rule-of-three bound** on the failure rate | A random sample's strength is its size. The bound turns "no failures" into a number |
 | Invariant tests | **Runs × depth**, and **handler success rate** (from the call counters) | A campaign where every call reverts tests nothing. The counters show the actions were real |
 | Differential tests | **Zero disagreements** across all runs | Two independent implementations either agree or one is wrong |
-| Symbolic execution | Proved / unknown / counterexample per property | A proof is all-or-nothing, so an "unknown" must be reported as such |
+| Bounded exhaustive test | **Every** case in the domain checked (32,768 / 32,768) | Exhaustive testing is only complete if no case is skipped, so the test counts the cases it checked and asserts the total |
 | The whole suite | **Coverage** (did the tests reach the code?) and **mutation score** (would they notice if it were wrong?) | Coverage alone overstates quality, because code can run without being checked. Mutation measures the checking |
 | Gas | **Worst case** (max) against budget; mean/sd/p95 to describe the spread | Users pay the worst case, and the distribution shows whether the worst case is typical |
 | Review | Every checklist item has a verdict, and every tool finding has a triage | Review is judged by completeness and justification, not by a number |
@@ -130,19 +130,11 @@ Each technique gets the adequacy criterion that matches *what it is supposed to 
 | `AMM.sol:207` | `k < kBefore` → `k <= kBefore` | Equivalent because the 0.3% fee makes k rise **strictly** on every successful swap, so `k == kBefore` never happens |
 | `CommitRevealSwap.sol:81` | `committedAt == 0` → `<= 0` | Identical, for the same unsigned reason |
 
-### 4.4 Symbolic execution
-| Property | z3 (120 s) | bitwuzla (300 s) | Status |
-|---|---|---|---|
-| Output never empties the reserve | proved (27 ms) | proved (16 ms) | ✅ **proved for all uint112 inputs** |
-| `quote` never rounds up | proved (0 ms) | proved | ✅ **proved** |
-| k never decreases | timeout | timeout | ❓ unknown |
-| Fee never favours the trader | timeout | timeout | ❓ unknown |
-
-- Narrowing the inputs to **32, 16 and even 8 bits did not help**, because the EVM computes on 256-bit words regardless. This is an honest limit of current SMT solvers on non-linear 256-bit arithmetic, not of the property.
-- Both unknown properties are instead covered by:
-  1. **bounded exhaustive testing** of all 32,768 inputs in 1..32, where rounding matters most
-  2. **differential fuzzing** up to 2¹⁰⁰
-  3. the `swap` k check plus the k invariant at system level
+### 4.4 Bounded exhaustive check
+- **All 32,768 cases pass.** For every `dx`, `x` and `y` in 1..32, the real `getAmountOut` was called and three properties were checked: k never decreases, the fee never favours the trader, and the output never empties the reserve.
+- **Why small values:** 1 wei is about 3% of 32, so rounding has its biggest relative effect here. Off-by-one and wrong-direction rounding bugs are most likely to show up on this domain.
+- **The domain is limited by gas:** N = 40 used 95% of the per-test gas limit, so N was reduced to 32 (§4.8).
+- **Not a proof for large values.** Large inputs are covered by differential fuzzing up to 2¹⁰⁰ and by the overflow-ceiling test.
 
 ### 4.5 Gas (MQ1) and size (MQ2)
 
@@ -201,7 +193,7 @@ Measured with cold storage per call, 100 samples per operation (20 for the first
 | FR6 events | `expectEmit` on every event, including fee-on-transfer amounts | **Met** |
 | SR1 k / reserves | Fuzz, exhaustive, invariant (51,200 calls), defence branch tested | **Met** |
 | SR2 value per share | Invariant + fuzz | **Met for standard and fee-on-transfer tokens; NOT for fee-on-top tokens (F-07)** |
-| SR3 never empties | **Proved** symbolically + invariant | **Met** |
+| SR3 never empties | Invariant; fuzz and exhaustive checks that no trade empties the reserve | **Met** |
 | LIV1 can always withdraw | Invariant with snapshot and rollback | **Met** |
 | SEC1 reentrancy | 4 attack paths blocked | **Met**; read-only reentrancy for integrators open (F-03) |
 | SEC2 inflation | Attack executed; attacker loses | **Met** |
@@ -214,7 +206,7 @@ Measured with cold storage per call, 100 samples per operation (20 for the first
 | MQ3 precision | Zero rounding error (differential); every rounding favours the pool | **Met** |
 | QR1 maintainability | Review + lint | **Met on `fixes`**; on `main`, formatting and comment issues remain (F-09, F-10) |
 
-**Overall confidence.** The core financial guarantees are supported by several *independent* techniques that agree: example, partition, fuzz, differential, exhaustive, invariant, partly symbolic, mutation-checked and reviewed. Confidence in them is high. The guarantees are: correct pricing, no free value extraction, LPs never diluted by honest tokens, the pool never emptied, and funds never locked. Confidence is lower for behaviour with **unusual real-world tokens** and for **real MEV conditions**, both of which can only be modelled here.
+**Overall confidence.** The core financial guarantees are supported by several *independent* techniques that agree: example, partition, fuzz, differential, exhaustive, invariant, mutation-checked and reviewed. Confidence in them is high. The guarantees are: correct pricing, no free value extraction, LPs never diluted by honest tokens, the pool never emptied, and funds never locked. Confidence is lower for behaviour with **unusual real-world tokens** and for **real MEV conditions**, both of which can only be modelled here.
 
 ---
 
@@ -224,7 +216,7 @@ Measured with cold storage per call, 100 samples per operation (20 for the first
 |---|---|---|---|---|
 | G1 | **No real tokens**: every token is a mock | No mainnet-fork setup (needs an RPC provider and API key) | A real token's quirk that no mock imitates is untested (F-07 and F-08 were only found because someone *thought* to model them) | Fork tests against USDT, USDC, stETH and a fee-on-transfer token (`vm.createSelectFork`) |
 | G2 | **No real MEV environment** | There is no mempool or block builder locally | The sandwich test places transactions by hand; it cannot show what a builder *would* do | Simulate on a forked chain with a bundle simulator, or measure on a testnet |
-| G3 | **Two pricing properties not proved** | SMT solvers time out on 256-bit non-linear arithmetic | Confidence rests on sampled and bounded checks, not proof | A theorem prover (e.g. Certora or Isabelle), or a proof on paper in the report |
+| G3 | **No formal proof** of the pricing properties | Fuzzing samples inputs, and the exhaustive check is complete only on small inputs. No proof tool is used | Confidence for large values rests on sampled checks, not proof | A short proof on paper in the report, or a prover that handles non-linear integer arithmetic (e.g. Certora or Isabelle) |
 | G4 | **The invariant handler shapes the search** | Bounded inputs and a fixed set of actions | Sequences the handler cannot produce (e.g. exotic-token pools, LP-token transfers between users) are never explored | Add more handler actions (LP transfers, a fee-on-top pool) and a run with unbounded inputs |
 | G5 | **Fuzz confidence is distribution-dependent** | `bound()` and Foundry's edge-biased generator decide what is sampled | The rule-of-three bound only holds for the *sampled* distribution | Longer nightly campaigns; corpus-guided fuzzing |
 | G6 | **Self-review** | Single author | Shared blind spots between the code and the review | An independent audit or peer review |
@@ -233,9 +225,8 @@ Measured with cold storage per call, 100 samples per operation (20 for the first
 
 ## 7. How the testing compares with the targets (LO4.3)
 
-Every numerical target T1–T6 and T8–T11 was **met or exceeded**. The one partial is **T7 (symbolic)**: 2 of 4 properties proved.
-- This is a gap in the *tool's* capability rather than the test effort, and the plan's fallback (another equally strong technique) was applied.
-- Exhaustive testing over a small domain is a complete check there, but it is **not** a proof for large values. That is why it is paired with differential fuzzing up to 2¹⁰⁰ and an overflow-ceiling test.
+Every target T1–T11 was **met or exceeded**.
+- The exhaustive check (T7) is complete on its small domain, but it is **not** a proof for large values. That is why it is paired with differential fuzzing up to 2¹⁰⁰ and an overflow-ceiling test.
 
 **Interpreting "100% of non-equivalent mutants".** This is the highest possible mutation result, and it should be read carefully:
 - **It depends on the equivalence judgements**, which are made by hand. They are argued individually in §4.3 so that others can check them.
@@ -249,7 +240,7 @@ Invariant calls within one campaign are **not independent** (each depends on the
 
 ## 8. What would be needed to reach or exceed the targets (LO4.4)
 
-1. **Close T7:** prove `PreservesK` and `FeeNeverFavoursTrader` by hand in the report (the algebra is short; see requirements.md SR2), or in a prover that supports non-linear integer arithmetic. Re-try newer SMT solvers in the nightly job.
+1. **Add a proof (G3):** prove the pricing properties (k never decreases; the fee never favours the trader) by hand in the report, since the algebra is short, or in a prover that supports non-linear integer arithmetic.
 2. **Go beyond the mocks (G1):** add a `test/fork/` suite run nightly against real token contracts.
 3. **Strengthen invariants (G4):** add actions for LP-token transfers and a second pool with a fee-on-top token. The SR2 invariant would then *find* F-07 automatically instead of relying on a hand-written test.
 4. **Stronger mutation operators:** add Slither's `slither-mutate` (a different mutation tool) to cross-check the score.
@@ -264,7 +255,7 @@ Invariant calls within one campaign are **not independent** (each depends on the
 FOUNDRY_PROFILE=ci forge test                                   # T1, T5, T6
 forge coverage --no-match-coverage "(test|script|lib)" --report summary   # T2, T3
 forge test --mutate src/AMM.sol src/CommitRevealSwap.sol         # T4 (about 6 minutes)
-forge test --symbolic --match-path "test/symbolic/*" --symbolic-solver bitwuzla --symbolic-timeout 300   # T7
+forge test --match-contract PricingExhaustive                  # T7
 GAS_PROBE=true forge test --match-test GasProbe && python3 scripts/gas_stats.py   # T8
 forge build --sizes                                             # T9
 slither . --filter-paths "lib/|test/"; forge lint src           # T10

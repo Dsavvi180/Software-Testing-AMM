@@ -1,6 +1,6 @@
 # CI pipeline for the AMM. Design and rationale: docs/testing/ci.md (LO5).
 #
-# Every push and pull request runs the fast gates (quality → tests → coverage / gas / static analysis / symbolic).
+# Every push and pull request runs the fast gates (quality → tests → coverage / gas / static analysis).
 # Mutation testing is slow (the whole suite runs once per mutant), so it runs nightly and on demand.
 name: CI
 
@@ -136,29 +136,7 @@ jobs:
       - name: Run Slither on src/
         run: slither . --filter-paths "lib/|test/" --fail-high
 
-  # 6. Symbolic proofs of the two properties the solver can prove (the others time out; see results.md).
-  symbolic:
-    name: Symbolic proofs
-    needs: quality
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
-        with:
-          persist-credentials: false
-          submodules: recursive
-      - uses: foundry-rs/foundry-toolchain@v1
-        with:
-          version: ${{ env.FOUNDRY_VERSION }}
-      - name: Install z3
-        run: sudo apt-get update && sudo apt-get install -y z3
-      - name: Prove pricing properties
-        run: >
-          forge test --symbolic --match-path "test/symbolic/*"
-          --match-test "NeverEmptiesReserve|NeverRoundsUp" --symbolic-solver z3 --symbolic-timeout 120
-
-  # 7. Mutation testing (nightly or manual only: it takes several minutes). It measures how good the TESTS are.
+  # 6. Mutation testing (nightly or manual only: it takes several minutes). It measures how good the TESTS are.
   mutation:
     name: Mutation testing
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'

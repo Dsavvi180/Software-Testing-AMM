@@ -14,15 +14,15 @@ push / pull request
    ▼
 quality ── fmt (tests, scripts) ─ fmt (src) ─ build + EIP-170 size ─ lint (high/med = error)
    │            (cheapest checks first: no point testing code that doesn't build)
-   ├──────────────┬──────────────┬──────────────┬──────────────┐
-   ▼              ▼              ▼              ▼              ▼
- test          coverage         gas          slither        symbolic
- ci profile:   lines/funcs      snapshot ±5%  static         2 properties
- 10k fuzz,     100%, branches   + worst-case  analysis,      proved for all
- 512×100       ≥95% gate        gas ≤ budget  fail on high   uint112 inputs
+   ├──────────────┬──────────────┬──────────────┐
+   ▼              ▼              ▼              ▼
+ test          coverage         gas          slither
+ ci profile:   lines/funcs      snapshot ±5%  static
+ 10k fuzz,     100%, branches   + worst-case  analysis,
+ 512×100       ≥95% gate        gas ≤ budget  fail on high
  invariants
-                                                         nightly / manual only:
-                                                         mutation ── forge --mutate, report artifact
+                                          nightly / manual only:
+                                          mutation ── forge --mutate, report artifact
 ```
 
 | Job | What it runs | What it guards | Requirement(s) | Why this design |
@@ -32,7 +32,6 @@ quality ── fmt (tests, scripts) ─ fmt (src) ─ build + EIP-170 size ─ l
 | `coverage` | `forge coverage` + `scripts/check_coverage.py` | That the tests still reach every line, function and branch of `src/` | Adequacy (LO3) | Coverage that can silently fall is useless. The gate fails the build if new untested code is added |
 | `gas` | `forge snapshot --check --tolerance 5`, gas probe, `scripts/gas_stats.py` | Gas regressions; worst case per operation within budget | MQ1 | Users pay gas on every call, so a regression is a real cost. A 5% tolerance avoids failing on harmless noise |
 | `slither` | Slither static analysis | Known vulnerability patterns the tests may not target | SEC*, QR1 | An independent tool with a different method. It catches some classes of bug (e.g. ordering) that testing misses |
-| `symbolic` | `forge test --symbolic` on the two provable properties | That those properties stay **proved** for all inputs | SR3, MQ3 | A proof is stronger than any number of tests. Only provable properties run, because the timeouts would fail the job (see [results.md](results.md)) |
 | `mutation` | `forge test --mutate` | The **quality of the tests**: would they catch an injected bug? | Adequacy (LO3/LO4) | It takes several minutes, so it runs nightly and on demand rather than on every push. The report is uploaded as an artifact |
 
 **Other design choices:**
@@ -55,10 +54,9 @@ quality ── fmt (tests, scripts) ─ fmt (src) ─ build + EIP-170 size ─ l
 | Coverage | `coverage` | Gate: lines/functions 100%, branches ≥ 95% |
 | Gas measurement | `gas` | Snapshot ±5% + per-operation budget |
 | Static analysis | `quality` (lint), `slither` | Lint high/med = error; Slither high = error |
-| Symbolic execution | `symbolic` | 2 proofs |
 | Mutation testing | `mutation` | Nightly / manual |
 
-**Required level of testing for CI.** A change can only merge when every per-push job is green. This means: all tests pass at CI depth, coverage stays at target, gas stays in budget, there are no high-severity lint or Slither findings, and the proofs still hold. Mutation testing is *advisory* (nightly). A falling mutation score is a signal to strengthen the tests, but it does not block an urgent fix.
+**Required level of testing for CI.** A change can only merge when every per-push job is green. This means: all tests pass at CI depth, coverage stays at target, gas stays in budget, and there are no high-severity lint or Slither findings. Mutation testing is *advisory* (nightly). A falling mutation score is a signal to strengthen the tests, but it does not block an urgent fix.
 
 ---
 
