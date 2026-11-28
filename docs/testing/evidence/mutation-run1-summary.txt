@@ -1,0 +1,199 @@
+════════════════════════════════════════════════════════════
+MUTATION TESTING RESULTS
+════════════════════════════════════════════════════════════
+
+╭──────────┬───────────┬────────────╮
+│ Status   ┆ # Mutants ┆ % of Total │
+╞══════════╪═══════════╪════════════╡
+│ Survived ┆ 27        ┆ 6.5%       │
+├╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ Killed   ┆ 378       ┆ 91.5%      │
+├╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ Invalid  ┆ 8         ┆ 1.9%       │
+├╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ Skipped  ┆ 0         ┆ 0.0%       │
+╰──────────┴───────────┴────────────╯
+
+Legend:
+  Survived - tests did not catch the mutation
+  Killed - tests caught the mutation
+  Invalid - mutation produced a compilation error
+  Skipped - redundant mutation on the same expression
+  Timed out - compile/test exceeded the configured timeout
+
+Mutation Score: 93.3% (378/405 mutants killed); finished in 6m 7.35s
+
+────────────────────────────────────────────────────────────
+Survived mutants
+────────────────────────────────────────────────────────────
+
+  1. src/AMM.sol:77
+     if (address(_token0) == address(0) || address(_token1) == address(0)) revert ZeroAddress();
+     Mutation:
+       - address(_token0) == address(0)
+       + address(_token0) <= address(0)
+
+  2. src/AMM.sol:77
+     if (address(_token0) == address(0) || address(_token1) == address(0)) revert ZeroAddress();
+     Mutation:
+       - address(_token1) == address(0)
+       + address(_token1) <= address(0)
+
+  3. src/AMM.sol:106
+     if (supply == 0) {
+     Mutation:
+       - supply == 0
+       + supply <= 0
+
+  4. src/AMM.sol:112
+     if (amount1Optimal <= amount1Desired) {
+     Mutation:
+       - amount1Optimal <= amount1Desired
+       + amount1Optimal < amount1Desired
+
+  5. src/AMM.sol:118
+     if (amount0 < amount0Min || amount1 < amount1Min) revert SlippageExceeded();
+     Mutation:
+       - amount0 < amount0Min || amount1 < amount1Min
+       + amount0 < amount0Min != amount1 < amount1Min
+
+  6. src/AMM.sol:127
+     if (supply == 0) {
+     Mutation:
+       - supply == 0
+       + supply <= 0
+
+  7. src/AMM.sol:130
+     if (root <= MINIMUM_LIQUIDITY) revert InsufficientLiquidity();
+     Mutation:
+       - root <= MINIMUM_LIQUIDITY
+       + root < MINIMUM_LIQUIDITY
+
+  8. src/AMM.sol:138
+     if (liquidity == 0) revert InsufficientLiquidity();
+     Mutation:
+       - liquidity == 0
+       + liquidity <= 0
+
+  9. src/AMM.sol:158
+     if (amount0 == 0 || amount1 == 0) revert InsufficientLiquidity();
+     Mutation:
+       - amount0 == 0
+       + amount0 <= 0
+
+  10. src/AMM.sol:158
+     if (amount0 == 0 || amount1 == 0) revert InsufficientLiquidity();
+     Mutation:
+       - amount1 == 0
+       + amount1 < 0
+
+  11. src/AMM.sol:158
+     if (amount0 == 0 || amount1 == 0) revert InsufficientLiquidity();
+     Mutation:
+       - amount1 == 0
+       + amount1 <= 0
+
+  12. src/AMM.sol:159
+     if (amount0 < amount0Min || amount1 < amount1Min) revert SlippageExceeded();
+     Mutation:
+       - amount0 < amount0Min || amount1 < amount1Min
+       + amount0 < amount0Min != amount1 < amount1Min
+
+  13. src/AMM.sol:185
+     if (amountIn == 0) revert InsufficientAmount();
+     Mutation:
+       - amountIn == 0
+       + amountIn < 0
+
+  14. src/AMM.sol:185
+     if (amountIn == 0) revert InsufficientAmount();
+     Mutation:
+       - amountIn == 0
+       + amountIn <= 0
+
+  15. src/AMM.sol:188
+     bool zeroForOne = tokenIn == address(token0);
+     Mutation:
+       - tokenIn == address(token0)
+       + tokenIn >= address(token0)
+
+  16. src/AMM.sol:189
+     if (!zeroForOne && tokenIn != address(token1)) revert InvalidToken();
+     Mutation:
+       - tokenIn != address(token1)
+       + tokenIn < address(token1)
+
+  17. src/AMM.sol:200
+     if (amountOut == 0) revert InsufficientAmount();
+     Mutation:
+       - amountOut == 0
+       + amountOut <= 0
+
+  18. src/AMM.sol:207
+     if (reserve0 * reserve1 < kBefore) revert KInvariantViolated();
+     Mutation:
+       - reserve0 * reserve1 < kBefore
+       + reserve0 * reserve1 <= kBefore
+
+  19. src/AMM.sol:221
+     if (amountIn == 0) revert InsufficientAmount();
+     Mutation:
+       - amountIn == 0
+       + amountIn <= 0
+
+  20. src/AMM.sol:222
+     if (reserveIn == 0 || reserveOut == 0) revert InsufficientLiquidity();
+     Mutation:
+       - reserveIn == 0
+       + reserveIn <= 0
+
+  21. src/AMM.sol:222
+     if (reserveIn == 0 || reserveOut == 0) revert InsufficientLiquidity();
+     Mutation:
+       - reserveOut == 0
+       + reserveOut <= 0
+
+  22. src/AMM.sol:230
+     if (amountA == 0) revert InsufficientAmount();
+     Mutation:
+       - amountA == 0
+       + amountA <= 0
+
+  23. src/CommitRevealSwap.sol:81
+     if (committedAt == 0) revert UnknownCommitment();
+     Mutation:
+       - committedAt == 0
+       + committedAt <= 0
+
+  24. src/CommitRevealSwap.sol:82
+     if (block.number < committedAt + MIN_DELAY) revert RevealTooEarly();
+     Mutation:
+       - block.number < committedAt + MIN_DELAY
+       + block.number != committedAt + MIN_DELAY
+
+  25. src/CommitRevealSwap.sol:91
+     (IERC20 tIn, IERC20 tOut) = tokenIn == address(token0) ? (token0, token1) : (token1, token0);
+     Mutation:
+       - tokenIn == address(token0)
+       + tokenIn >= address(token0)
+
+  26. src/CommitRevealSwap.sol:92
+     if (address(tIn) != tokenIn) revert InvalidToken();
+     Mutation:
+       - address(tIn) != tokenIn
+       + address(tIn) < tokenIn
+
+  27. src/CommitRevealSwap.sol:92
+     if (address(tIn) != tokenIn) revert InvalidToken();
+     Mutation:
+       - address(tIn) != tokenIn
+       + address(tIn) > tokenIn
+
+────────────────────────────────────────────────────────────
+378 mutants killed
+
+────────────────────────────────────────────────────────────
+8 mutants invalid
+
+════════════════════════════════════════════════════════════
+forge test --mutate src/AMM.sol src/CommitRevealSwap.sol 2>&1  2139.79s user 130.56s system 607% cpu 6:13.57 total

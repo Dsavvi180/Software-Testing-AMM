@@ -106,6 +106,33 @@ contract AddLiquidityTest is AMMTestBase {
         amm.addLiquidity(1000e18, 200e18, 50e18 + 1, 0, block.timestamp);
     }
 
+    /// @notice SEC3: BOTH minimums missed at once must revert.
+    ///         Added after MUTATION TESTING: a mutant replacing `a < aMin || b < bMin` with `(a < aMin) != (b < bMin)`
+    ///         (XOR) survived, because every earlier test broke only ONE minimum. XOR is false when both are broken,
+    ///         so that mutant would let the deposit through. (Mutation run 1, survivor #5.)
+    function test_LaterDeposit_RevertWhen_BothMinimumsMissed() public {
+        _add(alice, 100e18, 400e18);
+        vm.prank(bob);
+        vm.expectRevert(AMM.SlippageExceeded.selector);
+        amm.addLiquidity(50e18, 1000e18, 50e18 + 1, 200e18 + 1, block.timestamp);
+    }
+
+    /// @notice FR3, the TIE case: when rounding makes quote(amount0Desired) EXACTLY equal amount1Desired, the
+    ///         specification takes the first branch (use all of amount0Desired).
+    ///         Pool 3000 : 2000. Offering 5 token0 needs floor(5·2000/3000) = 3 token1, and 3 is offered.
+    ///         First branch: (5, 3). The `else` branch would instead give (floor(3·3000/2000), 3) = (4, 3).
+    ///         Added after MUTATION TESTING: changing `<=` to `<` survived (survivor #4), because no test had a
+    ///         rounding tie. Observation: in a tie the depositor pays up to 1 token0-wei more for the same shares.
+    ///         That wei goes to the pool (the LPs), consistent with "rounding favours the pool".
+    function test_LaterDeposit_RoundingTieUsesFirstBranch() public {
+        _add(alice, 3000, 2000); // sqrt(6e6) = 2449 > 1000
+        uint256 bob0 = token0.balanceOf(bob);
+        uint256 bob1 = token1.balanceOf(bob);
+        _add(bob, 5, 3);
+        assertEq(bob0 - token0.balanceOf(bob), 5);
+        assertEq(bob1 - token1.balanceOf(bob), 3);
+    }
+
     /// @notice SEC3, boundary on the deadline: `deadline == block.timestamp` is still valid, and one second
     ///         earlier has expired. Catches `>=` written instead of `>` in the `ensure` modifier.
     function test_DeadlineBoundary() public {

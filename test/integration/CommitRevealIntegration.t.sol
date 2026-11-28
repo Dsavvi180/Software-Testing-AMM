@@ -56,6 +56,63 @@ contract CommitRevealIntegrationTest is AMMTestBase {
         crs.reveal(address(0xBEEF), 10e18, 0, deadline, "s");
     }
 
+    /// @notice FR5, the delay is a MINIMUM, not an exact value: revealing 5 blocks later still works.
+    ///         Added after MUTATION TESTING: replacing `block.number < committedAt + MIN_DELAY` with `!=` survived
+    ///         (survivor #24), because every test revealed exactly one block later. That mutant would make every
+    ///         commitment unusable after its first eligible block.
+    function test_Reveal_ManyBlocksLaterStillWorks() public {
+        _commitAs(trader, address(token0), 10e18, "s");
+        vm.roll(block.number + 5);
+        vm.prank(trader);
+        assertGt(crs.reveal(address(token0), 10e18, 0, deadline, "s"), 0);
+    }
+
+    /// @notice The wrapper rejects a foreign token BEFORE touching any token, for foreign addresses both BELOW and
+    ///         ABOVE the pair's addresses.
+    ///         Added after MUTATION TESTING: mutants turning `address(tIn) != tokenIn` into `<` or `>` survived
+    ///         (survivors #26, #27). The AMM's own InvalidToken check (same error selector) still caught the bad
+    ///         trade later, so the old test could not tell them apart. Using a trader who has approved NOTHING makes
+    ///         the difference visible: a mutant that goes ahead tries to pull tokens and fails with an allowance
+    ///         error instead of InvalidToken.
+    function test_RevertWhen_RevealForeignToken_BeforeTouchingAnyToken() public {
+        address stranger = makeAddr("stranger"); // no balances, no approvals
+        address[2] memory foreign = [address(0xBEEF), address(type(uint160).max)];
+        for (uint256 i = 0; i < 2; i++) {
+            bytes32 c = crs.getCommitment(foreign[i], 10e18, 0, deadline, "s");
+            vm.prank(stranger);
+            crs.commit(c);
+            vm.roll(block.number + 1);
+            vm.prank(stranger);
+            vm.expectRevert(CommitRevealSwap.InvalidToken.selector);
+            crs.reveal(foreign[i], 10e18, 0, deadline, "s");
+        }
+    }
+
+    /// @notice FR5: the wrapper's token selection works whichever token has the lower ADDRESS.
+    ///         Added after MUTATION TESTING: `tokenIn == address(token0)` → `>=` survived (survivor #25), because in
+    ///         this suite token1 happens to have the lower address. The pair is deployed in the opposite order here.
+    function test_Reveal_IndependentOfTokenAddressOrder() public {
+        AMM reversed = new AMM(token1, token0);
+        CommitRevealSwap crs2 = new CommitRevealSwap(reversed);
+        vm.startPrank(trader);
+        token0.approve(address(reversed), type(uint256).max);
+        token1.approve(address(reversed), type(uint256).max);
+        token0.approve(address(crs2), type(uint256).max);
+        token1.approve(address(crs2), type(uint256).max);
+        reversed.addLiquidity(1000e18, 1000e18, 0, 0, block.timestamp);
+        vm.stopPrank();
+
+        address[2] memory ins = [address(token0), address(token1)];
+        for (uint256 i = 0; i < 2; i++) {
+            bytes32 c = crs2.getCommitment(ins[i], 10e18, 0, deadline, "s");
+            vm.prank(trader);
+            crs2.commit(c);
+            vm.roll(block.number + 1);
+            vm.prank(trader);
+            assertGt(crs2.reveal(ins[i], 10e18, 0, deadline, "s"), 0);
+        }
+    }
+
     /// @notice SEC3 through the wrapper: the committed deadline is enforced by the AMM, and its error reaches
     ///         the trader unchanged. A commitment cannot be revealed late for a stale price.
     function test_RevertWhen_RevealAfterCommittedDeadline() public {

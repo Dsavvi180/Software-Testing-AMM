@@ -62,6 +62,47 @@ contract SwapTest is AMMTestBase {
         assertEq(token0.balanceOf(trader), before); // reverted: nothing lost
     }
 
+    /// @notice ROB1/SEC: a zero-amount swap must revert EVEN IF a donation is sitting in the pool.
+    ///         Added after MUTATION TESTING: deleting the `amountIn == 0` check survived (survivor #13), because
+    ///         with an empty "surplus" getAmountOut(0) reverts anyway. With a donation present, the mutant lets
+    ///         anyone claim it for FREE with a 0-token swap. So the check is NOT redundant. (A 1-wei swap can still
+    ///         claim it; that is finding F-02.)
+    function test_RevertWhen_SwapZeroAmountEvenWithDonationPresent() public {
+        _seed();
+        vm.prank(attacker);
+        token0.transfer(address(amm), 10e18);
+        vm.prank(trader);
+        vm.expectRevert(AMM.InsufficientAmount.selector);
+        amm.swap(address(token0), 0, 0, block.timestamp);
+    }
+
+    /// @notice ROB1, foreign token with the HIGHEST possible address.
+    ///         Added after MUTATION TESTING: mutants replacing `tokenIn == token0` with `>=`, and `tokenIn != token1`
+    ///         with `<`, survived (survivors #15, #16), because the only foreign address tested (0xBEEF) is SMALLER
+    ///         than both tokens. The tests had a hidden assumption about address ORDER. Against these mutants, a
+    ///         high foreign address would be treated as token0 or token1 and the swap would go through.
+    function test_RevertWhen_SwapTokenWithHighestAddress() public {
+        _seed();
+        vm.prank(trader);
+        vm.expectRevert(AMM.InvalidToken.selector);
+        amm.swap(address(type(uint160).max), 10e18, 0, block.timestamp);
+    }
+
+    /// @notice FR1: swapping works whichever token has the lower ADDRESS. The same pair is deployed in the opposite
+    ///         order and both directions are checked. Removes the address-order assumption found by mutation testing.
+    function test_Swap_IndependentOfTokenAddressOrder() public {
+        AMM reversed = new AMM(token1, token0); // token0 of this pool is our token1
+        vm.startPrank(trader);
+        token0.approve(address(reversed), type(uint256).max);
+        token1.approve(address(reversed), type(uint256).max);
+        reversed.addLiquidity(100e18, 400e18, 0, 0, block.timestamp); // 100 token1 : 400 token0
+        uint256 out0 = reversed.swap(address(token0), 40e18, 0, block.timestamp);
+        assertEq(out0, reversed.getAmountOut(40e18, 400e18, 100e18));
+        uint256 out1 = reversed.swap(address(token1), 10e18, 0, block.timestamp);
+        assertEq(out1, reversed.getAmountOut(10e18, 100e18 - out0, 440e18));
+        vm.stopPrank();
+    }
+
     /// @notice ROB1, error partition tokenIn = address(0) (the foreign-token case is in test/AMM.t.sol).
     function test_RevertWhen_SwapZeroAddressToken() public {
         _seed();

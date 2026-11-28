@@ -11,6 +11,8 @@ import {CommitRevealSwap} from "../../src/CommitRevealSwap.sol";
 import {MockERC20} from "../AMM.t.sol";
 import {FeeOnTransferToken} from "../mocks/FeeOnTransferToken.sol";
 import {FeeOnTopToken} from "../mocks/FeeOnTopToken.sol";
+import {RebasingToken} from "../mocks/RebasingToken.sol";
+import {stdError} from "forge-std/StdError.sol";
 import {NoReturnToken} from "../mocks/NoReturnToken.sol";
 import {ReturnsFalseToken} from "../mocks/ReturnsFalseToken.sol";
 
@@ -182,6 +184,32 @@ contract NonStandardTokensTest is Test {
 
         uint256 aliceClaim0After = (aliceShares * pool.reserve0()) / pool.totalSupply();
         assertLt(aliceClaim0After, aliceClaim0Before, "expected leak: remaining LP lost token0");
+    }
+
+    /*//////////////////////////////////////////////////////////////
+          REBASING TOKEN (balances shrink without a transfer)
+    //////////////////////////////////////////////////////////////*/
+
+    /// @notice Evidence for review finding F-08. After a negative rebase the pool holds 999 but still records 1000.
+    ///         The AMM credits `balance − reserve`, so the NEXT user to send this token silently PAYS THE DEFICIT:
+    ///         - an input SMALLER than the deficit makes the subtraction underflow, so the call reverts (panic 0x11)
+    ///         - a larger input succeeds, but is credited only (input − deficit): 10 in is priced as 9
+    ///         The pool and its LPs are made whole at that user's expense, so rebasing tokens are documented as
+    ///         unsupported.
+    ///         (First version of this test expected EVERY swap to revert; it failed and revealed this more subtle
+    ///         behaviour. See test-plan.md evolution log.)
+    function test_NegativeRebase_NextTraderPaysTheDeficit() public {
+        RebasingToken reb = new RebasingToken();
+        (AMM pool,) = _poolWith(address(reb));
+        reb.rebaseDown(address(pool), 1e18); // holds 999, records 1000
+
+        vm.prank(trader);
+        vm.expectRevert(stdError.arithmeticError);
+        pool.swap(address(reb), 0.5e18, 0, block.timestamp); // smaller than the deficit → underflow
+
+        vm.prank(trader);
+        uint256 out = pool.swap(address(reb), 10e18, 0, block.timestamp);
+        assertEq(out, pool.getAmountOut(9e18, 1000e18, 1000e18)); // priced as 9, not 10
     }
 
     /*//////////////////////////////////////////////////////////////

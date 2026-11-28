@@ -41,6 +41,25 @@ contract RemoveLiquidityTest is AMMTestBase {
         assertEq(out0, 1);
     }
 
+    /// @notice ROB1, the same dust boundary on the TOKEN1 side: in a 400/100 pool, 1 LP-wei is worth 2 token0-wei
+    ///         but 0.5 → 0 token1-wei, so it must revert.
+    ///         Added after MUTATION TESTING: a mutant deleting the `amount1 == 0` check survived (survivor #10),
+    ///         because the earlier dust test only ever made amount0 zero.
+    function test_Removal_DustBoundary_Token1Side() public {
+        _add(alice, 400e18, 100e18);
+        vm.expectRevert(AMM.InsufficientLiquidity.selector);
+        _remove(alice, 1);
+    }
+
+    /// @notice SEC3: both minimums missed at once must revert. Added after mutation testing (XOR mutant, survivor
+    ///         #12): earlier tests only broke one minimum at a time.
+    function test_RevertWhen_BothMinimumsMissed() public {
+        _seed();
+        vm.prank(alice);
+        vm.expectRevert(AMM.SlippageExceeded.selector);
+        amm.removeLiquidity(100e18, 100e18 + 1, 100e18 + 1, block.timestamp);
+    }
+
     /// @notice ROB1, error partition "zero".
     function test_RevertWhen_RemoveZero() public {
         _seed();
