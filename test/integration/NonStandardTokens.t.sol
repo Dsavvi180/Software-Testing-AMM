@@ -10,6 +10,7 @@ import {AMM} from "../../src/AMM.sol";
 import {CommitRevealSwap} from "../../src/CommitRevealSwap.sol";
 import {MockERC20} from "../AMM.t.sol";
 import {FeeOnTransferToken} from "../mocks/FeeOnTransferToken.sol";
+import {FeeOnTopToken} from "../mocks/FeeOnTopToken.sol";
 import {NoReturnToken} from "../mocks/NoReturnToken.sol";
 import {ReturnsFalseToken} from "../mocks/ReturnsFalseToken.sol";
 
@@ -143,6 +144,44 @@ contract NonStandardTokensTest is Test {
         );
         crs.reveal(address(fee), 10e18, 0, deadline, "salt");
         assertEq(fee.balanceOf(trader), before); // fully reverted
+    }
+
+    /*//////////////////////////////////////////////////////////////
+       FEE-ON-TOP TOKEN (the sender pays extra; added after coverage)
+    //////////////////////////////////////////////////////////////*/
+
+    /// @notice Defence in depth, the KInvariantViolated branch. Coverage showed it never ran. With this token as
+    ///         the OUTPUT, the pool pays `out` and also loses an extra 1% burn, so k would fall. The final k check
+    ///         in swap() must catch this and revert the whole trade, protecting LPs.
+    ///         This is the only test that reaches that branch (docs/testing/results.md, coverage).
+    function test_FeeOnTop_KCheckBlocksSwapThatWouldLowerK() public {
+        FeeOnTopToken fot = new FeeOnTopToken();
+        (AMM pool, MockERC20 normal) = _poolWith(address(fot));
+
+        vm.prank(trader);
+        vm.expectRevert(AMM.KInvariantViolated.selector);
+        pool.swap(address(normal), 10e18, 0, block.timestamp);
+    }
+
+    /// @notice Evidence for review finding F-07. removeLiquidity has NO k check, so with this token every
+    ///         withdrawal also burns 1% of the payout from the POOL, and the remaining LPs lose value. Requirement
+    ///         SR2 is violated, but ONLY for this exotic token type. The invariant suite cannot find this, because
+    ///         its handler uses well-behaved MockERC20s (a limitation of mocks, recorded in results.md).
+    function test_FeeOnTop_WithdrawalLeaksValueFromRemainingLPs() public {
+        FeeOnTopToken fot = new FeeOnTopToken();
+        (AMM pool,) = _poolWith(address(fot));
+        vm.prank(trader);
+        pool.addLiquidity(1000e18, 1000e18, 0, 0, block.timestamp);
+
+        uint256 aliceShares = pool.balanceOf(alice);
+        uint256 aliceClaim0Before = (aliceShares * pool.reserve0()) / pool.totalSupply();
+
+        uint256 traderShares = pool.balanceOf(trader);
+        vm.prank(trader);
+        pool.removeLiquidity(traderShares, 0, 0, block.timestamp);
+
+        uint256 aliceClaim0After = (aliceShares * pool.reserve0()) / pool.totalSupply();
+        assertLt(aliceClaim0After, aliceClaim0Before, "expected leak: remaining LP lost token0");
     }
 
     /*//////////////////////////////////////////////////////////////

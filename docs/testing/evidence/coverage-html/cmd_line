@@ -1,0 +1,1 @@
+genhtml docs/testing/evidence/lcov.info --branch-coverage --output-directory docs/testing/evidence/coverage-html --quiet
