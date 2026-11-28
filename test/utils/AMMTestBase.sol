@@ -59,7 +59,7 @@ abstract contract AMMTestBase is Test {
     }
 
     /// @dev The standard starting pool used by most tests: alice deposits 1000 / 1000.
-    function _seed() internal returns (uint256) {
+function _seed()   internal returns (uint256){
         return _add(alice, 1000e18, 1000e18);
     }
 }
