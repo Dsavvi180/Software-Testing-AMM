@@ -1,0 +1,16 @@
+=== ci-demo/fee-bug: fee constant 997 -> 998
+[FAIL: assertion failed: 998 != 997] test_Constructor_SetsTokensMetadataAndEmptyState() (gas: 85117)
+[FAIL: assertion failed: 9881383789778015406 != 9871580343970612988] test_Swap_MatchesFormulaAndIncreasesK() (gas: 348001)
+[FAIL: assertion failed: 333 != 332; counterexample: calldata=0x1946ed7100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000029b args=[0, 0, 667]] testFuzz_getAmountOut_MatchesReference(uint256,uint256,uint256) (runs: 0, μ: 0, ~: 0)
+[FAIL: assertion failed: 9881383789778015406 != 9871580343970612988] test_getAmountOut_KnownValue() (gas: 11450)
+[FAIL: panic: arithmetic underflow or overflow (0x11)] test_getAmountOut_OverflowCeiling() (gas: 7643)
+Ran 15 test suites in 4.43s (4.81s CPU time): 110 tests passed, 5 failed, 0 skipped (115 total tests)
+=== ci-demo/no-k-check: delete the k check in swap()
+[FAIL: next call did not revert as expected] test_FeeOnTop_KCheckBlocksSwapThatWouldLowerK() (gas: 5007976)
+Ran 15 test suites in 4.39s (4.78s CPU time): 114 tests passed, 1 failed, 0 skipped (115 total tests)
+=== ci-demo/gas-regression: extra storage write in swap()
+[FAIL: swap 0->1 over budget: 105564 > 90000] test_GasProbe_AllOperationsWithinBudget() (gas: 129259270)
+Suite result: FAILED. 0 passed; 1 failed; 0 skipped; finished in 44.57ms (43.62ms CPU time)
+snapshot check exit: 1
+=== ci-demo/format: mis-formatted test file
+fmt check exit: 1

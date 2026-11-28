@@ -66,13 +66,17 @@ quality ── fmt (tests, scripts) ─ fmt (src) ─ build + EIP-170 size ─ l
 
 A pipeline that is always green proves nothing, so it has to be shown to **fail when it should**. For each gate, a deliberate fault was injected on a throwaway `ci-demo/*` branch. The expected red run is recorded below, followed by the green run once the fault is reverted.
 
-| Demo branch | Injected fault | Gate expected to fail | Why that gate | Run |
+Each gate's command was first run **locally on its demo branch** (raw output: [evidence/ci-demo-local.txt](evidence/ci-demo-local.txt)). The GitHub Actions runs are linked once the repository is pushed.
+
+| Demo branch | Injected fault | Gate expected to fail | Local result (same command as CI) | CI run |
 |---|---|---|---|---|
-| `main` (first push) | *(none: the real submitted code)* | `quality` → "Format check (src)" warns | AMM.sol formatting (F-09), a **genuine** issue found by CI | *link after push* |
-| `ci-demo/fee-bug` | Fee constant `997 → 998` in `AMM.sol` | `test` | Example and differential tests pin the exact output | *link after push* |
-| `ci-demo/no-k-check` | Delete the k check in `swap()` | `coverage` (branch gone) and `test` (`test_FeeOnTop_KCheckBlocksSwapThatWouldLowerK`) | The defence-in-depth branch is tested | *link after push* |
-| `ci-demo/gas-regression` | An extra storage write in `swap()` | `gas` | Snapshot and budget gates | *link after push* |
-| `ci-demo/format` | Mis-indented test file | `quality` | Format gate | *link after push* |
+| `main` (first push) | *(none: the real submitted code)* | `quality` → "Format check (src)" warns | `forge fmt --check src` exits 1. AMM.sol formatting (F-09) is a **genuine** issue | *link after push* |
+| `ci-demo/fee-bug` | Fee constant `997 → 998` in `AMM.sol` | `test` | **5 tests fail**: the exact-value examples, the constant check, the overflow ceiling, and the **differential fuzz test, which found a counterexample on its first input** | *link after push* |
+| `ci-demo/no-k-check` | Delete the k check in `swap()` | `test` (and the `coverage` branch count) | **1 test fails**: `test_FeeOnTop_KCheckBlocksSwapThatWouldLowerK`, the test added to close the coverage gap. Without it, this deletion would go unnoticed | *link after push* |
+| `ci-demo/gas-regression` | An extra storage write (`swapCount++`) in `swap()` | `gas` | Gas probe: **swap 105,564 > budget 90,000**; `forge snapshot --check` exits 1 | *link after push* |
+| `ci-demo/format` | Mis-formatted test file | `quality` | `forge fmt --check test script` exits 1 | *link after push* |
+
+The `no-k-check` row ties the evidence together. That fault is caught **only** because coverage analysis prompted a test for a branch that had looked unreachable. With the original suite, CI would have stayed green.
 
 **What kinds of issue the pipeline would catch, with examples:**
 - **A logic change** (wrong operator, wrong constant, deleted check): `test`, and nightly `mutation`.
