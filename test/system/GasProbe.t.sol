@@ -17,7 +17,7 @@ import {AMMTestBase} from "../utils/AMMTestBase.sol";
 ///         - With GAS_PROBE=true it also writes every sample to docs/testing/evidence/gas-samples.csv, and
 ///           scripts/gas_stats.py turns that into mean / sd / median / p95 / max.
 ///         Why statistics: gas depends on the input and on storage state (e.g. writing a slot from zero costs
-///         more), so a single example could hide an expensive case. See docs/testing/test-approaches.md B10.
+///         more), so a single example could hide an expensive case. See docs/testing/test-approaches.md B8.
 ///         Limitation: the 21,000 base transaction cost and the calldata cost are not included, so the numbers are
 ///         the cost of executing the function itself.
 contract GasProbeTest is AMMTestBase {

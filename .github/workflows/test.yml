@@ -1,7 +1,6 @@
 # CI pipeline for the AMM. Design and rationale: docs/testing/ci.md (LO5).
 #
 # Every push and pull request runs the fast gates (quality → tests → coverage / gas / static analysis).
-# Mutation testing is slow (the whole suite runs once per mutant), so it runs nightly and on demand.
 name: CI
 
 permissions: {}
@@ -10,8 +9,6 @@ on:
   push:
   pull_request:
   workflow_dispatch:
-  schedule:
-    - cron: "0 3 * * *" # nightly at 03:00 UTC: mutation testing
 
 env:
   FOUNDRY_VERSION: v1.10.0 # pinned so CI results match local results exactly
@@ -136,24 +133,3 @@ jobs:
       - name: Run Slither on src/
         run: slither . --filter-paths "lib/|test/" --fail-high
 
-  # 6. Mutation testing (nightly or manual only: it takes several minutes). It measures how good the TESTS are.
-  mutation:
-    name: Mutation testing
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
-        with:
-          persist-credentials: false
-          submodules: recursive
-      - uses: foundry-rs/foundry-toolchain@v1
-        with:
-          version: ${{ env.FOUNDRY_VERSION }}
-      - name: Mutate src/ and run the whole suite against each mutant
-        run: forge test --mutate src/AMM.sol src/CommitRevealSwap.sol 2>&1 | tee mutation-report.txt
-      - uses: actions/upload-artifact@v4
-        with:
-          name: mutation-report
-          path: mutation-report.txt

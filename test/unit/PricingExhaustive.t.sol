@@ -5,12 +5,12 @@ import {AMMTestBase} from "../utils/AMMTestBase.sol";
 
 /// @title  Bounded EXHAUSTIVE testing of the pricing properties on small inputs
 /// @notice Requirements: SR1, FR1, MQ3.
-///         Level: UNIT. Technique: exhaustive testing over a small domain (docs/testing/test-approaches.md B7).
+///         Level: UNIT. Technique: exhaustive testing over a small domain (docs/testing/test-approaches.md B6).
 ///         Fuzzing only SAMPLES inputs. Here we run the REAL contract on EVERY combination of dx, x, y in 1..32
 ///         (32,768 cases) and check each one. On that domain this is a complete check, not a sample.
 ///         Why small numbers: rounding has its biggest relative effect when values are small (1 wei is about 3% of
 ///         32), so off-by-one and wrong-rounding-direction bugs are most likely to show up here. Large values are
-///         covered by the differential fuzz test up to 2^100 (test/unit/Pricing.t.sol).
+///         covered by the exact-floor fuzz test up to 2^100 (test/unit/Pricing.t.sol).
 ///         Limitation: it says nothing about overflow-sized inputs (see the overflow-ceiling unit test).
 contract PricingExhaustiveTest is AMMTestBase {
     uint256 internal constant N = 32;

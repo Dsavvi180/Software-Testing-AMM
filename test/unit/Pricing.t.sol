@@ -2,7 +2,6 @@
 pragma solidity 0.8.39;
 
 import {stdError} from "forge-std/StdError.sol";
-import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {AMM} from "../../src/AMM.sol";
 import {AMMTestBase} from "../utils/AMMTestBase.sol";
 
@@ -15,26 +14,8 @@ import {AMMTestBase} from "../utils/AMMTestBase.sol";
 ///           - boundary value analysis (smallest input that pays out; overflow ceiling)
 ///           - category-partition (zero / tiny / normal / huge inputs)
 ///           - property-based fuzzing
-///           - DIFFERENTIAL testing against an independently derived reference
-///         See docs/testing/test-approaches.md B1–B4, B6.
+///         See docs/testing/test-approaches.md B1–B4.
 contract PricingTest is AMMTestBase {
-    /*//////////////////////////////////////////////////////////////
-              REFERENCE IMPLEMENTATION (for differential testing)
-    //////////////////////////////////////////////////////////////*/
-
-    /// @dev An INDEPENDENT derivation of the swap output, used as the oracle in differential tests.
-    ///      The AMM uses the closed form:  out = floor(997·dx·y / (1000·x + 997·dx)).
-    ///      This reference instead starts from the invariant: the pool's output reserve must not fall below
-    ///         y' = ceil(1000·x·y / (1000·x + 997·dx))          (rounded UP, in the pool's favour)
-    ///      and pays out the rest: out = y − y'.
-    ///      The two are equal in exact maths (floor(y − t) = y − ceil(t) for whole y), but they are computed
-    ///      differently, and OpenZeppelin's mulDiv works in 512 bits so it never overflows early.
-    ///      If the AMM's formula were mis-ordered, mis-rounded or overflowed, the two would disagree.
-    function _referenceAmountOut(uint256 dx, uint256 x, uint256 y) internal pure returns (uint256) {
-        uint256 yAfter = Math.mulDiv(x * 1000, y, x * 1000 + dx * 997, Math.Rounding.Ceil);
-        return y - yAfter;
-    }
-
     /*//////////////////////////////////////////////////////////////
                          getAmountOut: EXAMPLES
     //////////////////////////////////////////////////////////////*/
@@ -93,14 +74,18 @@ contract PricingTest is AMMTestBase {
                     getAmountOut: PROPERTIES (FUZZED)
     //////////////////////////////////////////////////////////////*/
 
-    /// @notice MQ3, DIFFERENTIAL: for every sampled input, the AMM agrees exactly with the reference.
+    /// @notice MQ3, property: the output is EXACTLY the rounded-down value of the formula, never above it and
+    ///         less than 1 wei below it. With d = 1000·x + 997·dx:   out·d ≤ 997·dx·y < (out + 1)·d.
     ///         Inputs go up to 2^100 (about 1.3e30), above any realistic reserve and below the overflow ceiling.
-    ///         Why: shows ZERO rounding error against an exact, independent oracle across the input space.
-    function testFuzz_getAmountOut_MatchesReference(uint256 dx, uint256 x, uint256 y) public view {
+    ///         Why: shows ZERO rounding error across the input space, and that rounding always favours the pool.
+    function testFuzz_getAmountOut_IsExactFloor(uint256 dx, uint256 x, uint256 y) public view {
         dx = bound(dx, 1, 2 ** 100);
         x = bound(x, 1, 2 ** 100);
         y = bound(y, 1, 2 ** 100);
-        assertEq(amm.getAmountOut(dx, x, y), _referenceAmountOut(dx, x, y));
+        uint256 out = amm.getAmountOut(dx, x, y);
+        uint256 d = 1000 * x + 997 * dx;
+        assertLe(out * d, 997 * dx * y); // not rounded up
+        assertGt((out + 1) * d, 997 * dx * y); // not rounded down by more than 1
     }
 
     /// @notice FR1/SR3, property: no trade, however large, can take the whole output reserve.

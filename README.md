@@ -21,7 +21,7 @@ The full list, with types, levels and rationale, is in [docs/testing/requirement
 | **Safety / liveness** | k never decreases; the value of an LP share never decreases; the pool can never be emptied; every LP can always withdraw |
 | **Security** | No reentrancy; inflation attack fails; slippage caps sandwich losses; non-standard tokens handled safely |
 | **Robustness** | Every bad input reverts cleanly with the right error |
-| **Measurable** | Gas budgets per operation; bytecode under 24 KB; zero rounding error against an exact reference |
+| **Measurable** | Gas budgets per operation; bytecode under 24 KB; zero rounding error |
 | **Qualitative** | Documented (NatSpec), lint-clean, formatted |
 
 ## Testing
@@ -39,7 +39,7 @@ The full list, with types, levels and rationale, is in [docs/testing/requirement
 ### Test layout
 ```
 test/AMM.t.sol, test/CommitRevealSwap.t.sol   development-time tests (written with the contracts)
-test/unit/          unit tests: examples, partitions, boundaries, differential + exhaustive pricing
+test/unit/          unit tests: examples, partitions, boundaries, exact-floor + exhaustive pricing
 test/integration/   non-standard tokens, reentrancy attacks, commit-reveal ↔ AMM
 test/system/        multi-user lifecycle, attack scenarios, gas probe
 test/invariant/     stateful invariant campaign (handler + ghost variables)
@@ -55,7 +55,6 @@ forge build --sizes                                   # compile + contract sizes
 forge test                                            # all tests (fast local profile)
 FOUNDRY_PROFILE=ci forge test                         # thorough: 10k fuzz runs, 512×100 invariants
 forge coverage --no-match-coverage "(test|script|lib)" # coverage of src/
-forge test --mutate src/AMM.sol src/CommitRevealSwap.sol   # mutation testing (several minutes)
 GAS_PROBE=true forge test --match-test GasProbe && python3 scripts/gas_stats.py   # gas statistics
 slither . --filter-paths "lib/|test/"                 # static analysis (pip install slither-analyzer)
 ```

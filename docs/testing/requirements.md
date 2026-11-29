@@ -61,9 +61,9 @@ This is the **test basis**, the list of requirements the testing must give evide
 - **Approach:**
   - example-based tests with hand-computed values
   - boundary-value analysis on Δx (0, 1, normal, overflow)
-  - a differential fuzz test against an exact 512-bit reference (`Math.mulDiv`)
+  - a fuzz test checking the output is exactly the rounded-down value of the formula
   - a bounded exhaustive check of every input combination up to 32
-- **Why this approach:** examples give readable evidence, the differential test checks every sampled input against an independent oracle, and the exhaustive check covers small inputs, where rounding matters most, completely.
+- **Why this approach:** examples give readable evidence, the fuzz test checks the exact result on every sampled input, and the exhaustive check covers small inputs, where rounding matters most, completely.
 - **Limits:** fuzzing samples the input space rather than covering it. The exhaustive check is complete only on small inputs, so large inputs are only sampled.
 
 ### FR2: First deposit
@@ -253,7 +253,7 @@ Budgets are the measured baseline (at commit `amm-submission`) plus regression h
   - Every rounding (outputs, minted shares, withdrawn amounts) rounds **down**, in the pool's favour.
 - **Why it matters:** rounding errors that favour the user can be repeated thousands of times to drain a pool. Precision bugs have caused real AMM losses.
 - **Approach:**
-  - differential fuzzing against `Math.mulDiv` (exact 512-bit)
+  - a fuzz test checking every output is exactly the rounded-down value (zero rounding error)
   - measuring the overflow ceiling, meaning the largest trade the pool can price for given reserves
   - a bounded exhaustive check of every input combination up to 32
 

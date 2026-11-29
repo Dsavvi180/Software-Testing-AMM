@@ -134,7 +134,7 @@ They warn that `block.number`/`block.timestamp`, read after `vm.roll`/`vm.revert
 |---|---|
 | F-04 (no price oracle: a design issue, nothing to "fail") | F-07 (fee-on-top leak, from chasing the last coverage gap) |
 | F-06 (commitments never expire) | F-08 (who pays a rebase deficit: the first test's expectation was wrong) |
-| F-10 (an incorrect comment about errors being logs) | 11 test-suite weaknesses (mutation testing, see [results.md](results.md)) |
+| F-10 (an incorrect comment about errors being logs) | Bugs in the test scaffolding itself (the 7 failures of the first integration run) |
 | F-12's *real-world* MEV argument | F-03 confirmed in practice: the spy contract *observed* stale reserves |
 
 This is the main argument for using both: neither method alone would have found every item.

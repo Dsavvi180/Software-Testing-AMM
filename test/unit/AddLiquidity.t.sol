@@ -107,9 +107,8 @@ contract AddLiquidityTest is AMMTestBase {
     }
 
     /// @notice SEC3: BOTH minimums missed at once must revert.
-    ///         Added after MUTATION TESTING: a mutant replacing `a < aMin || b < bMin` with `(a < aMin) != (b < bMin)`
-    ///         (XOR) survived, because every earlier test broke only ONE minimum. XOR is false when both are broken,
-    ///         so that mutant would let the deposit through. (Mutation run 1, survivor #5.)
+    ///         Why: every earlier test broke only ONE minimum. A check that combined the two conditions wrongly
+    ///         (e.g. as an exclusive-or, which is false when both are broken) would let this deposit through.
     function test_LaterDeposit_RevertWhen_BothMinimumsMissed() public {
         _add(alice, 100e18, 400e18);
         vm.prank(bob);
@@ -121,8 +120,8 @@ contract AddLiquidityTest is AMMTestBase {
     ///         specification takes the first branch (use all of amount0Desired).
     ///         Pool 3000 : 2000. Offering 5 token0 needs floor(5·2000/3000) = 3 token1, and 3 is offered.
     ///         First branch: (5, 3). The `else` branch would instead give (floor(3·3000/2000), 3) = (4, 3).
-    ///         Added after MUTATION TESTING: changing `<=` to `<` survived (survivor #4), because no test had a
-    ///         rounding tie. Observation: in a tie the depositor pays up to 1 token0-wei more for the same shares.
+    ///         Why: without a rounding tie, writing `<` instead of `<=` in the branch condition would go unnoticed.
+    ///         Observation: in a tie the depositor pays up to 1 token0-wei more for the same shares.
     ///         That wei goes to the pool (the LPs), consistent with "rounding favours the pool".
     function test_LaterDeposit_RoundingTieUsesFirstBranch() public {
         _add(alice, 3000, 2000); // sqrt(6e6) = 2449 > 1000

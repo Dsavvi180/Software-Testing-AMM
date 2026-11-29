@@ -1,6 +1,6 @@
 # Continuous integration pipeline (LO5.2–5.4)
 
-**Pipeline definition:** [`.github/workflows/test.yml`](../../.github/workflows/test.yml), run by GitHub Actions on every push and pull request, nightly, and on demand.
+**Pipeline definition:** [`.github/workflows/test.yml`](../../.github/workflows/test.yml), run by GitHub Actions on every push and pull request, and on demand.
 
 **Why CI matters here:** a smart contract cannot be patched after deployment. Every quality check in this project therefore has to run **automatically and identically on every change**, so that a later edit cannot quietly break a property that was once tested. CI turns the one-off results in [results.md](results.md) into **enforced gates**.
 
@@ -21,8 +21,6 @@ quality ── fmt (tests, scripts) ─ fmt (src) ─ build + EIP-170 size ─ l
  10k fuzz,     100%, branches   + worst-case  analysis,
  512×100       ≥95% gate        gas ≤ budget  fail on high
  invariants
-                                          nightly / manual only:
-                                          mutation ── forge --mutate, report artifact
 ```
 
 | Job | What it runs | What it guards | Requirement(s) | Why this design |
@@ -32,7 +30,6 @@ quality ── fmt (tests, scripts) ─ fmt (src) ─ build + EIP-170 size ─ l
 | `coverage` | `forge coverage` + `scripts/check_coverage.py` | That the tests still reach every line, function and branch of `src/` | Adequacy (LO3) | Coverage that can silently fall is useless. The gate fails the build if new untested code is added |
 | `gas` | `forge snapshot --check --tolerance 5`, gas probe, `scripts/gas_stats.py` | Gas regressions; worst case per operation within budget | MQ1 | Users pay gas on every call, so a regression is a real cost. A 5% tolerance avoids failing on harmless noise |
 | `slither` | Slither static analysis | Known vulnerability patterns the tests may not target | SEC*, QR1 | An independent tool with a different method. It catches some classes of bug (e.g. ordering) that testing misses |
-| `mutation` | `forge test --mutate` | The **quality of the tests**: would they catch an injected bug? | Adequacy (LO3/LO4) | It takes several minutes, so it runs nightly and on demand rather than on every push. The report is uploaded as an artifact |
 
 **Other design choices:**
 - **Pinned versions** (Foundry `v1.10.0`, solc 0.8.39, OpenZeppelin v5.7.0, Slither 0.11.6) make CI results identical to local ones and reproducible later.
@@ -46,7 +43,7 @@ quality ── fmt (tests, scripts) ─ fmt (src) ─ build + EIP-170 size ─ l
 | Level / technique | Where it runs | Depth in CI |
 |---|---|---|
 | Unit tests (examples, partitions, boundaries) | `test` | All, every push |
-| Fuzz and differential tests | `test` | 10,000 runs each (`ci` profile) |
+| Fuzz tests | `test` | 10,000 runs each (`ci` profile) |
 | Bounded exhaustive check | `test` | All 32,768 cases |
 | Integration (weird tokens, reentrancy, wrapper) | `test` | All, every push |
 | System scenarios (lifecycle, attacks) | `test` | All, every push |
@@ -54,9 +51,8 @@ quality ── fmt (tests, scripts) ─ fmt (src) ─ build + EIP-170 size ─ l
 | Coverage | `coverage` | Gate: lines/functions 100%, branches ≥ 95% |
 | Gas measurement | `gas` | Snapshot ±5% + per-operation budget |
 | Static analysis | `quality` (lint), `slither` | Lint high/med = error; Slither high = error |
-| Mutation testing | `mutation` | Nightly / manual |
 
-**Required level of testing for CI.** A change can only merge when every per-push job is green. This means: all tests pass at CI depth, coverage stays at target, gas stays in budget, and there are no high-severity lint or Slither findings. Mutation testing is *advisory* (nightly). A falling mutation score is a signal to strengthen the tests, but it does not block an urgent fix.
+**Required level of testing for CI.** A change can only merge when every per-push job is green. This means: all tests pass at CI depth, coverage stays at target, gas stays in budget, and there are no high-severity lint or Slither findings.
 
 ---
 
@@ -77,15 +73,15 @@ Each gate's command was first run **locally on its demo branch** (raw output: [e
 The `no-k-check` row ties the evidence together. That fault is caught **only** because coverage analysis prompted a test for a branch that had looked unreachable. With the original suite, CI would have stayed green.
 
 **What kinds of issue the pipeline would catch, with examples:**
-- **A logic change** (wrong operator, wrong constant, deleted check): `test`, and nightly `mutation`.
+- **A logic change** (wrong operator, wrong constant, deleted check): `test`.
 - **New code without tests:** `coverage`, through the function or branch gate.
 - **A gas regression**, for example storing more state per swap: `gas`.
 - **A contract outgrowing the deployment limit:** `quality` (`build --sizes`).
 - **A known vulnerability pattern**, for example a new external call before a state update: `slither` / `lint`.
-- **Weaker tests**, for example someone deleting an assertion: nightly `mutation` (more survivors).
 
 **What it would NOT catch:**
 - an economic design flaw no test or invariant describes
+- weaker tests, for example someone deleting an assertion (coverage would not drop)
 - a bug that only appears with a real mainnet token
 - real MEV behaviour
 

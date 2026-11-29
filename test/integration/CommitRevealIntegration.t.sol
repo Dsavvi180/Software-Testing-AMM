@@ -11,7 +11,7 @@ import {AMMTestBase} from "../utils/AMMTestBase.sol";
 ///         Level: INTEGRATION. The wrapper holds custody of the trader's tokens for one call, approves the AMM,
 ///         and relies on the AMM's own checks. These tests verify that hand-off.
 ///         Techniques: example-based, negative tests (one per rule), boundary value analysis on the delay, and
-///         DIFFERENTIAL fuzzing (the wrapper must give exactly the same price as a direct swap).
+///         property-based fuzzing (a reveal must pay exactly the pool's quoted price).
 ///         The development-time file test/CommitRevealSwap.t.sol already covers: happy path, same block,
 ///         wrong details, other sender, replay, and committed slippage. This file adds the cases it did not.
 contract CommitRevealIntegrationTest is AMMTestBase {
@@ -57,9 +57,8 @@ contract CommitRevealIntegrationTest is AMMTestBase {
     }
 
     /// @notice FR5, the delay is a MINIMUM, not an exact value: revealing 5 blocks later still works.
-    ///         Added after MUTATION TESTING: replacing `block.number < committedAt + MIN_DELAY` with `!=` survived
-    ///         (survivor #24), because every test revealed exactly one block later. That mutant would make every
-    ///         commitment unusable after its first eligible block.
+    ///         Why: every other test reveals exactly one block later, so a delay check written with `!=` instead of
+    ///         `<` would go unnoticed, and it would make every commitment unusable after its first eligible block.
     function test_Reveal_ManyBlocksLaterStillWorks() public {
         _commitAs(trader, address(token0), 10e18, "s");
         vm.roll(block.number + 5);
@@ -69,11 +68,10 @@ contract CommitRevealIntegrationTest is AMMTestBase {
 
     /// @notice The wrapper rejects a foreign token BEFORE touching any token, for foreign addresses both BELOW and
     ///         ABOVE the pair's addresses.
-    ///         Added after MUTATION TESTING: mutants turning `address(tIn) != tokenIn` into `<` or `>` survived
-    ///         (survivors #26, #27). The AMM's own InvalidToken check (same error selector) still caught the bad
-    ///         trade later, so the old test could not tell them apart. Using a trader who has approved NOTHING makes
-    ///         the difference visible: a mutant that goes ahead tries to pull tokens and fails with an allowance
-    ///         error instead of InvalidToken.
+    ///         Why: the AMM's own InvalidToken check (same error selector) would still catch a bad trade later, so a
+    ///         test could not tell whether the WRAPPER's own check works. Using a trader who has approved NOTHING
+    ///         makes the difference visible: a wrapper that went ahead would try to pull tokens and fail with an
+    ///         allowance error instead of InvalidToken.
     function test_RevertWhen_RevealForeignToken_BeforeTouchingAnyToken() public {
         address stranger = makeAddr("stranger"); // no balances, no approvals
         address[2] memory foreign = [address(0xBEEF), address(type(uint160).max)];
@@ -89,8 +87,8 @@ contract CommitRevealIntegrationTest is AMMTestBase {
     }
 
     /// @notice FR5: the wrapper's token selection works whichever token has the lower ADDRESS.
-    ///         Added after MUTATION TESTING: `tokenIn == address(token0)` → `>=` survived (survivor #25), because in
-    ///         this suite token1 happens to have the lower address. The pair is deployed in the opposite order here.
+    ///         Why: in this suite token1 happens to have the lower address, so a selection check that depended on
+    ///         address order (e.g. `>=` instead of `==`) would go unnoticed. The pair is deployed in the opposite order.
     function test_Reveal_IndependentOfTokenAddressOrder() public {
         AMM reversed = new AMM(token1, token0);
         CommitRevealSwap crs2 = new CommitRevealSwap(reversed);
@@ -168,19 +166,17 @@ contract CommitRevealIntegrationTest is AMMTestBase {
         crs.reveal(address(token0), 10e18, 0, deadline, "s");
     }
 
-    /// @notice FR5, DIFFERENTIAL: for any trade size, commit-reveal gives EXACTLY the output a direct swap would
-    ///         give in the same state. The wrapper adds protection and must add no cost or price difference.
-    function testFuzz_Reveal_SameOutputAsDirectSwap(uint256 amountIn, bool zeroForOne) public {
+    /// @notice FR5: for any trade size and direction, a reveal pays EXACTLY the pool's quoted price for the
+    ///         committed trade. The wrapper adds protection and must add no cost or price difference.
+    function testFuzz_Reveal_PaysQuotedPrice(uint256 amountIn, bool zeroForOne) public {
         amountIn = bound(amountIn, 1e15, 100e18);
         address tokenIn = zeroForOne ? address(token0) : address(token1);
         _commitAs(trader, tokenIn, amountIn, "s");
         vm.roll(block.number + 1);
 
-        uint256 snap = vm.snapshotState();
-        uint256 direct = _swap(trader, tokenIn, amountIn);
-        vm.revertToState(snap);
-
+        (uint256 rIn, uint256 rOut) = zeroForOne ? (amm.reserve0(), amm.reserve1()) : (amm.reserve1(), amm.reserve0());
+        uint256 quoted = amm.getAmountOut(amountIn, rIn, rOut);
         vm.prank(trader);
-        assertEq(crs.reveal(tokenIn, amountIn, 0, deadline, "s"), direct);
+        assertEq(crs.reveal(tokenIn, amountIn, 0, deadline, "s"), quoted);
     }
 }

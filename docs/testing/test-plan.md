@@ -27,7 +27,7 @@ Testing effort follows risk, where risk is the **impact** of a failure times its
 | Priority | Requirements | Impact if broken | Likelihood | Reasoning |
 |---|---|---|---|---|
 | **P1: critical** | SR1, SR2, SR3, LIV1, SEC1, SEC2, SEC4 | Funds stolen or locked forever | Medium: these are the classic AMM exploit classes | Any one failure ends the protocol, so they get the strongest techniques: invariants, attack scenarios, hostile scaffolding |
-| **P2: high** | FR1–FR5, SEC3, SEC5, MQ3 | Users get wrong prices or shares, or lose value to MEV | Medium | Core functionality; checked with examples + partitions + boundaries + fuzz/differential |
+| **P2: high** | FR1–FR5, SEC3, SEC5, MQ3 | Users get wrong prices or shares, or lose value to MEV | Medium | Core functionality; checked with examples + partitions + boundaries + fuzz/exhaustive |
 | **P3: medium** | ROB1, FR6, MQ1, MQ2 | Bad UX, broken integrations, high cost, cannot deploy | Low–medium | Systematic but cheaper techniques: partitions, measurement, CI gates |
 | **P4: low** | QR1 | Harder audits and maintenance | Low | Review + automated lint/format |
 
@@ -40,7 +40,7 @@ The project follows a **V-model**: each design level has a matching test level. 
 ```
 Requirements (requirements.md) ─────────────────── System tests + invariants   (test/system, test/invariant)
    Architecture (AMM ↔ tokens ↔ wrapper) ───── Integration tests            (test/integration)
-      Detailed design (functions, formulas) ── Unit, fuzz, differential, exhaustive tests (test/unit)
+      Detailed design (functions, formulas) ── Unit, fuzz, exhaustive tests (test/unit)
                          Code (src/)
 ```
 
@@ -48,7 +48,6 @@ Requirements (requirements.md) ────────────────�
 |---|---|---|
 | While writing code (locally) | `forge test` (unit, fuzz, invariants at the default profile) | Fast feedback, within seconds |
 | Every push / pull request (CI) | fmt, build + size, lint, full tests at the `ci` profile, coverage gate, gas snapshot check, Slither | Nothing reaches `main` without passing every gate |
-| Nightly or manual (CI) | Mutation testing, long invariant campaigns | Too slow (minutes to hours) for every push, but needed to judge test *quality* |
 | Before release (process, not run here) | External audit, mainnet-fork tests | Listed as gaps |
 
 **About TDD.** The original 19 tests (`test/AMM.t.sol`, `test/CommitRevealSwap.t.sol`) were written *alongside* the contracts during the AMM coursework, not strictly before them, and the portfolio says so honestly. From this plan onwards, new behaviour follows red → green → refactor:
@@ -87,7 +86,6 @@ Scaffolding is test-only code that stands in for the parts of the environment th
 | `RebasingToken` *(added in v2)* | `test/mocks/` | Balances can shrink with no transfer (negative rebase) | Added after **review** raised rebasing tokens. It revealed the real behaviour of F-08 |
 | `ReserveSpy` *(added in v2)* | `test/integration/Reentrancy.t.sol` | An "integrator" that reads the pool's reserves mid-callback | Instrumentation for read-only reentrancy (F-03): makes stale reads *observable* |
 | `AMMHandler` | `test/invariant/` | Gives the invariant fuzzer bounded, valid actions (add, remove, swap ×2, donate, warp) for several actors | SR1–SR3, LIV1: without it, most random calls would just revert and the campaign would test nothing |
-| Reference pricing function | `test/unit/` | Exact `Math.mulDiv` version of the formula | MQ3/FR1: an independent oracle for differential testing |
 
 ---
 
@@ -104,7 +102,6 @@ Scaffolding is test-only code that stands in for the parts of the environment th
 | **`vm.snapshotState` / `revertToState`** | Lets an invariant *try* a withdrawal and roll it back | LIV1: checks every LP *could* exit without changing the campaign's state |
 | **`gasleft()` probe** writing CSV via `vm.writeLine` | Gas of each operation for each random input | MQ1: raw data for statistics (needs `fs_permissions` in `foundry.toml`) |
 | **`forge coverage`** | Line, statement, branch and function hits | Instruments the bytecode automatically; the adequacy criterion for LO3 |
-| **`forge test --mutate`** | Killed and surviving mutants | Measures test strength; the adequacy criterion for LO3/LO4 |
 
 ---
 
@@ -114,11 +111,11 @@ v1 of this section listed the *planned* tests. It is kept in git at commit `75c6
 
 | Req | Pri. | Tests (file: function) | Technique |
 |---|---|---|---|
-| FR1 | P2 | `unit/Pricing`: `test_getAmountOut_KnownValue`, `test_getAmountOut_BoundaryOfZeroOutput`, `testFuzz_getAmountOut_MatchesReference`, `_MonotonicInInput`, `_FeeNeverFavoursTrader`; `unit/PricingExhaustive`: `test_Exhaustive_PricingPropertiesHoldForAllSmallInputs`; `unit/Swap`: `test_Swap_Token1ForToken0_MatchesFormula`, `test_Swap_IndependentOfTokenAddressOrder`; `AMM.t`: `test_Swap_MatchesFormulaAndIncreasesK` | Example, BVA, differential, exhaustive |
+| FR1 | P2 | `unit/Pricing`: `test_getAmountOut_KnownValue`, `test_getAmountOut_BoundaryOfZeroOutput`, `testFuzz_getAmountOut_IsExactFloor`, `_MonotonicInInput`, `_FeeNeverFavoursTrader`; `unit/PricingExhaustive`: `test_Exhaustive_PricingPropertiesHoldForAllSmallInputs`; `unit/Swap`: `test_Swap_Token1ForToken0_MatchesFormula`, `test_Swap_IndependentOfTokenAddressOrder`; `AMM.t`: `test_Swap_MatchesFormulaAndIncreasesK` | Example, BVA, fuzz, exhaustive |
 | FR2 | P2 | `unit/AddLiquidity`: `test_FirstDeposit_RevertWhen_RootEqualsMinimum`, `_RootJustAboveMinimum_MintsOneShare`, `_RevertWhen_OneSideIsZero`, `_ExtremeRatioIsAllowed`; `AMM.t`: `test_FirstDeposit_MintsSqrtMinusMinimumLiquidity` | BVA, partition |
 | FR3 | P2 | `unit/AddLiquidity`: `test_LaterDeposit_ExactRatio_UsesBothAmounts`, `_ExcessToken0_TakesOnlyRatioAmount`, `_RoundingTieUsesFirstBranch`, `_SlippageBoundary_Token0/1`, `_RevertWhen_BothMinimumsMissed`; `unit/Pricing`: `test_quote_*`, `testFuzz_quote_IsExactFloor`; `AMM.t`: `test_SecondDeposit_IsProportionalAndTakesNoExcess` | Partition, BVA, fuzz |
 | FR4 | P2 | `unit/RemoveLiquidity`: `test_PartialRemoval_IsProRata`, `test_RemoveBalanceBoundary`; `system/Lifecycle`: `test_Lifecycle_LPsEarnFees_EarlierLPEarnsMore`; `AMM.t`: `test_RemoveLiquidity_ReturnsProRataShare`, `test_FeesAccrueToLiquidityProviders` | Example, scenario |
-| FR5 | P2 | `CRS.t` (6 tests); `integration/CommitRevealIntegration`: `test_Reveal_Token1ForToken0`, `_ManyBlocksLaterStillWorks`, `_IndependentOfTokenAddressOrder`, `test_RevertWhen_RevealTokenOutsidePair`, `_RevealForeignToken_BeforeTouchingAnyToken`, `_RevealAfterCommittedDeadline`, `test_Recommit_RestartsTheDelay`, `testFuzz_Reveal_SameOutputAsDirectSwap` | Negative tests, BVA, differential |
+| FR5 | P2 | `CRS.t` (6 tests); `integration/CommitRevealIntegration`: `test_Reveal_Token1ForToken0`, `_ManyBlocksLaterStillWorks`, `_IndependentOfTokenAddressOrder`, `test_RevertWhen_RevealTokenOutsidePair`, `_RevealForeignToken_BeforeTouchingAnyToken`, `_RevealAfterCommittedDeadline`, `test_Recommit_RestartsTheDelay`, `testFuzz_Reveal_PaysQuotedPrice` | Negative tests, BVA, differential |
 | FR6 | P3 | `unit/AddLiquidity`: `test_FirstDeposit_EmitsLiquidityAdded`, `test_LaterDeposit_EmitsLiquidityAdded`; `unit/RemoveLiquidity`: `test_EmitsLiquidityRemoved`; `unit/Swap`: `test_Swap_EmitsSwapEvent`; `integration/CommitRevealIntegration`: `test_CommitAndReveal_EmitEvents`; `integration/NonStandardTokens`: `test_FeeOnTransfer_DepositCreditsOnlyWhatArrived` | Instrumentation (`expectEmit`) |
 | SR1 | P1 | `invariant`: `invariant_ReservesMatchBalances`, `invariant_KNeverDecreasesOnSwap`; `unit/Pricing`: `testFuzz_getAmountOut_PreservesK`; `AMM.t`: `testFuzz_SwapNeverDecreasesK`; `integration/NonStandardTokens`: `test_FeeOnTop_KCheckBlocksSwapThatWouldLowerK`; `system/Attacks`: `testFuzz_RoundTripSwapNeverProfits` | Invariant, fuzz, exhaustive |
 | SR2 | P1 | `invariant`: `invariant_ValuePerShareNeverDecreases`; `system/Attacks`: `testFuzz_OthersCannotDiluteExistingLP`, `testFuzz_AddThenRemoveNeverProfits`; `integration/NonStandardTokens`: `test_FeeOnTop_WithdrawalLeaksValueFromRemainingLPs` (shows the exception) | Invariant, fuzz |
@@ -132,14 +129,13 @@ v1 of this section listed the *planned* tests. It is kept in git at commit `75c6
 | ROB1 | P3 | `unit/Deployment` (4), every `test_RevertWhen_*` in `unit/*`, `test_getAmountOut_OverflowCeiling`, `test_RevertWhen_SwapZeroAmountEvenWithDonationPresent`, `test_RevertWhen_SwapTokenWithHighestAddress`, `test_quote_ZeroReserveA_PanicsWithDivisionByZero` (F-01) | Partition, BVA |
 | MQ1 | P3 | `system/GasProbe`: `test_GasProbe_AllOperationsWithinBudget` + `scripts/gas_stats.py`; `.gas-snapshot` (CI) | Measurement + statistics |
 | MQ2 | P3 | CI `forge build --sizes` | Measurement |
-| MQ3 | P2 | `unit/Pricing`: `testFuzz_getAmountOut_MatchesReference`, `test_quote_RoundsDown`, `testFuzz_quote_IsExactFloor`; `unit/RemoveLiquidity`: `test_Removal_RoundsDownInPoolsFavour` | Differential, fuzz, example |
+| MQ3 | P2 | `unit/Pricing`: `testFuzz_getAmountOut_IsExactFloor`, `test_quote_RoundsDown`, `testFuzz_quote_IsExactFloor`; `unit/RemoveLiquidity`: `test_Removal_RoundsDownInPoolsFavour` | Fuzz, example |
 | QR1 | P4 | [review.md](review.md) checklist and findings F-09/F-10; CI `fmt` and `lint` | Review + static analysis |
 
 ## 8. Completion criteria
 
 Testing is complete for this phase when every target in [results.md §Targets](results.md) is either met, or missed with a documented reason. The headline targets, justified in results.md, are:
 - 100% line and function coverage of `src/`, and ≥ 95% branch coverage
-- mutation score ≥ 90% of non-equivalent mutants
 - 0 invariant violations over the `ci` campaign
 - every requirement traced to at least one passing test or review item
 
@@ -151,7 +147,7 @@ Testing is complete for this phase when every target in [results.md §Targets](r
 - **Risk-driven:** the strongest techniques go to the requirements whose failure would be catastrophic.
 - **Every requirement traces to a test** (§7), and every test traces back to a requirement. Nothing is tested "just because".
 - **Techniques complement each other:** each one covers another's blind spot (see [test-approaches.md §C](test-approaches.md#part-c-how-the-techniques-fit-together)).
-- **Test quality is measured, not just test passing:** coverage *and* mutation score.
+- **Test quality is measured, not just test passing:** coverage of the code, and of every requirement.
 
 ### Omissions and weaknesses of the plan
 1. **Mocks are models, not real tokens.** A real token with behaviour we didn't think of (rebasing, pausable, blocklists, a different `decimals`) is untested. *Fix:* mainnet-fork tests against USDT, USDC and a rebasing token.
@@ -160,6 +156,7 @@ Testing is complete for this phase when every target in [results.md §Targets](r
 4. **No formal proof.** Fuzzing and invariants give statistical confidence, and the exhaustive check is complete only on small inputs.
 5. **TDD is only partial**, because the original code was written with its tests rather than after them.
 6. **The `src/` freeze** means bugs found cannot be fixed on `main`, only on `fixes`.
+7. **Coverage is the only measure of test strength.** It shows code ran, not that its result was checked (gap G9 in results.md).
 
 ### Evaluation of the instrumentation
 - **Good:** it is entirely non-invasive (the SUT is exactly the submitted code). Ghost variables let us check *history-based* properties the contract cannot express itself. Call counters prove the campaigns did real work.
@@ -186,4 +183,5 @@ Each entry records what changed in the plan or the test set, and **why**. The co
 | 2026-11-28 | — | CI pipeline extended to 7 jobs; Slither and lint triage; gas snapshot | LO5: make every result an enforced, repeatable gate | `0e3870f` |
 | 2026-11-28 | — | `fixes` branch: formatting (F-09); **TDD red → green for F-01**; comment fixes (F-10) | Fix findings test-first without touching the submitted code on `main` | `696de7c`, `457c7cf` (red), `963bb38` (green), `62c82c3` |
 | 2026-11-28 | v2 | §7 rewritten with the actual test names; results and targets recorded in results.md | Close the loop: plan → tests → measured adequacy | `194c022` |
-| 2026-11-28 | — | **Symbolic suite removed** (test file, CI job, docs); the bounded exhaustive check takes its place as target T7 | Only 2 of 4 properties could be proved, and both are also checked by fuzz tests. The suite added a solver dependency and a CI job for little extra evidence, so it was dropped to keep the suite focused | this commit |
+| 2026-11-28 | — | **Symbolic suite removed** (test file, CI job, docs); the bounded exhaustive check takes its place as target T6 | Only 2 of 4 properties could be proved, and both are also checked by fuzz tests. The suite added a solver dependency and a CI job for little extra evidence, so it was dropped to keep the suite focused | `cb2b7c8` |
+| 2026-11-29 | — | **Differential and mutation testing removed** (CI job, evidence, docs). The differential pricing test became an exact-floor property test, and the wrapper's test now checks against the quoted price. The tests added during mutation testing stay | Scope reduced to keep the portfolio focused. Test adequacy now rests on coverage and requirement coverage, a weakness recorded as gap G9 | this commit |

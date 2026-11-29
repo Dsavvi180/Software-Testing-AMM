@@ -63,9 +63,8 @@ contract SwapTest is AMMTestBase {
     }
 
     /// @notice ROB1/SEC: a zero-amount swap must revert EVEN IF a donation is sitting in the pool.
-    ///         Added after MUTATION TESTING: deleting the `amountIn == 0` check survived (survivor #13), because
-    ///         with an empty "surplus" getAmountOut(0) reverts anyway. With a donation present, the mutant lets
-    ///         anyone claim it for FREE with a 0-token swap. So the check is NOT redundant. (A 1-wei swap can still
+    ///         Why: with no donation, getAmountOut(0) reverts anyway, so the `amountIn == 0` check looks redundant.
+    ///         With a donation present, removing it would let anyone claim the donation for FREE with a 0-token swap. So the check is NOT redundant. (A 1-wei swap can still
     ///         claim it; that is finding F-02.)
     function test_RevertWhen_SwapZeroAmountEvenWithDonationPresent() public {
         _seed();
@@ -77,10 +76,9 @@ contract SwapTest is AMMTestBase {
     }
 
     /// @notice ROB1, foreign token with the HIGHEST possible address.
-    ///         Added after MUTATION TESTING: mutants replacing `tokenIn == token0` with `>=`, and `tokenIn != token1`
-    ///         with `<`, survived (survivors #15, #16), because the only foreign address tested (0xBEEF) is SMALLER
-    ///         than both tokens. The tests had a hidden assumption about address ORDER. Against these mutants, a
-    ///         high foreign address would be treated as token0 or token1 and the swap would go through.
+    ///         Why: the only other foreign address tested (0xBEEF) is SMALLER than both tokens, a hidden assumption
+    ///         about address ORDER. If the token check compared addresses with `>=` or `<` instead of `==` or `!=`,
+    ///         a high foreign address would be treated as token0 or token1 and the swap would go through.
     function test_RevertWhen_SwapTokenWithHighestAddress() public {
         _seed();
         vm.prank(trader);
@@ -89,7 +87,7 @@ contract SwapTest is AMMTestBase {
     }
 
     /// @notice FR1: swapping works whichever token has the lower ADDRESS. The same pair is deployed in the opposite
-    ///         order and both directions are checked. Removes the address-order assumption found by mutation testing.
+    ///         order and both directions are checked. Removes the hidden address-order assumption.
     function test_Swap_IndependentOfTokenAddressOrder() public {
         AMM reversed = new AMM(token1, token0); // token0 of this pool is our token1
         vm.startPrank(trader);

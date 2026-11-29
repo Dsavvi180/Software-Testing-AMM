@@ -23,7 +23,7 @@ A few properties of smart contracts drive every decision below:
 1. **Deployed code is immutable.** A bug cannot be patched after deployment. It must be caught before.
 2. **Bugs lose money directly.** An AMM holds other people's tokens. A rounding error or a missing check is an *exploit*, not an inconvenience, and anyone in the world can trigger it.
 3. **The environment is adversarial.** Users are assumed to be malicious. They choose arbitrary inputs, call functions in arbitrary orders, deploy hostile token contracts, and reorder transactions (MEV). Tests therefore have to cover hostile behaviour, not just normal use.
-4. **Execution is deterministic and cheap to simulate.** The EVM always gives the same result for the same inputs and state, and Foundry runs thousands of transactions per second locally. That makes heavy automated techniques practical: fuzzing, invariant campaigns, exhaustive checks and mutation testing.
+4. **Execution is deterministic and cheap to simulate.** The EVM always gives the same result for the same inputs and state, and Foundry runs thousands of transactions per second locally. That makes heavy automated techniques practical: fuzzing, invariant campaigns and exhaustive checks.
 5. **Behaviour is defined by maths.** The core logic is a small set of formulas: the constant product, fees, and share issuance. These lend themselves to **properties** ("k never decreases") rather than only examples ("10 in gives 9.87 out").
 
 Points 2 and 3 are why security and safety requirements get top priority. Points 4 and 5 are why property-based techniques go so far beyond hand-written examples.
@@ -137,44 +137,22 @@ The levels follow the V-model (Y&P ch. 4, 20–22). Each level checks a differen
   - ghost variables can themselves be wrong
 - **Why here:** an AMM is a *state machine* shared by many mutually distrustful users. Its most important guarantees are about every possible history, for example "LPs can never lose value through other users' actions". Only stateful testing checks that directly.
 
-### B6. Differential testing
-*Likely beyond the taught material.*
-- **What it is:** run the same input through **two independent implementations** and check they agree.
-- **How:** `getAmountOut` uses ordinary 256-bit arithmetic. The reference uses OpenZeppelin `Math.mulDiv`, which computes the exact `floor(a·b/c)` with 512-bit intermediate results and so cannot overflow early.
-  - Where both produce a result, they must agree exactly.
-  - Where only the reference succeeds, the AMM has hit its overflow ceiling. That is acceptable, because it reverts safely and never returns a wrong value, and it measures the *largest trade the pool can price*.
-- **Catches:** precision loss, wrong operation order, and premature overflow.
-- **Why here:** precision is a measurable requirement (MQ3). Real AMMs have lost funds to rounding and precision errors, and an independent exact oracle is the strongest practical check without formal proof.
-
-### B7. Bounded exhaustive testing
+### B6. Bounded exhaustive testing
 *Likely beyond the taught material.*
 - **What it is:** run the code on **every** input combination in a small domain, instead of a sample. On that domain the check is complete: if it passes, no counterexample exists there.
 - **How:** [`test/unit/PricingExhaustive.t.sol`](../../test/unit/PricingExhaustive.t.sol) loops over every `dx`, `x` and `y` in 1..32 (32,768 cases) and checks three pricing properties on each.
 - **Catches:** off-by-one and wrong-direction rounding errors. These have their biggest relative effect on small values (1 wei is about 3% of 32), and a random fuzzer may never hit the exact combination that exposes them.
-- **Limits:** it says nothing about values outside the domain, and the domain size is limited by the per-test gas limit. Large values are left to differential fuzzing (B6).
+- **Limits:** it says nothing about values outside the domain, and the domain size is limited by the per-test gas limit. Large values are left to property-based fuzzing (B4).
 - **Why here:** the AMM's riskiest arithmetic is rounding, and rounding bugs concentrate at small values. This follows the *small-scope hypothesis* (Jackson, *Software Abstractions*): most bugs can be shown with small inputs, so checking all small inputs is strong evidence.
 
-### B8. Structural coverage (Y&P ch. 12)
+### B7. Structural coverage (Y&P ch. 12)
 - **What it is:** measures which **lines, statements, branches and functions** the test suite executes. This is an *adequacy criterion*: it judges the test suite, not the code.
 - **How:** `forge coverage`. It instruments the compiled bytecode, which is why coverage needs no changes to `src/`. Results are in [`evidence/`](evidence/).
 - **Catches:** untested code. Any branch never executed (for example an error path) has no evidence at all behind it.
-- **Limits:** 100% coverage only shows that code *ran*, not that its result was *checked*. A test can execute a line and assert nothing. That weakness is the reason for mutation testing (B9).
+- **Limits:** 100% coverage only shows that code *ran*, not that its result was *checked*. A test can execute a line and assert nothing. This limit is recorded as gap G9 in [results.md](results.md).
 - **Why here:** the contracts are small enough that full line and function coverage is a realistic target. Each uncovered branch should be explained as either unreachable or a gap.
 
-### B9. Mutation testing (Y&P ch. 16, fault-based testing)
-- **What it is:** a tool makes many small deliberate bugs ("mutants") in the code: it changes `+` to `-`, `>` to `>=`, deletes a line, swaps a constant. It then runs the whole test suite against each mutant.
-  - If some test fails, the mutant is **killed**, which is good.
-  - If every test still passes, the mutant **survived**, which means the tests could not tell a buggy contract from a correct one.
-- **How:** `forge test --mutate src/AMM.sol src/CommitRevealSwap.sol`. Survivors are analysed one by one. Each is either killed by adding a test, or classified as an **equivalent mutant** (a change that does not alter behaviour, which no test *can* kill).
-- **Mutation score:** killed ÷ (total − equivalent).
-- **Catches:** **weak oracles**: tests that execute code without really checking its result. It is the most direct measure of whether the tests would catch a real bug.
-- **Limits:**
-  - it is slow, because the whole suite runs once per mutant
-  - equivalent mutants must be identified by hand
-  - simple one-line mutants may not resemble real complex bugs
-- **Why here:** for financial code, "would my tests notice if this `>=` became `>`?" is exactly the right question. Mutation testing answers it with a number.
-
-### B10. Measurement and statistical analysis: gas and size
+### B8. Measurement and statistical analysis: gas and size
 - **What it is:** measuring **quantitative quality attributes**, and using statistics where a single number would mislead.
 - **How:**
   - `forge snapshot` records the gas of each test, and CI fails if gas rises beyond a tolerance (regression testing).
@@ -183,7 +161,7 @@ The levels follow the V-model (Y&P ch. 4, 20–22). Each level checks a differen
 - **Why statistics:** gas varies with input, for example a first deposit versus later ones, or the cost of cold versus warm storage. A single example could understate the worst case. Reporting the distribution and the p95/max gives an honest picture of what users pay.
 - **Why here:** every user pays gas on every call, and a contract over 24,576 bytes **cannot be deployed at all**.
 
-### B11. Static analysis and review
+### B9. Static analysis and review
 *Y&P ch. 18–19.*
 - **What it is:** examining code *without running it*.
   - **Automated:** `forge lint` (built-in) and Slither (an industry Solidity analyser). These detect known bug patterns such as reentrancy, unchecked calls and dangerous `block.timestamp` use.
@@ -194,7 +172,7 @@ The levels follow the V-model (Y&P ch. 4, 20–22). Each level checks a differen
   - manual review depends on the reviewer's expertise
 - **Why here:** some AMM risks, such as MEV ordering or reads by external protocols, cannot be reproduced in a local test at all. Review is the only evidence for them. See [review.md](review.md).
 
-### B12. Continuous integration
+### B10. Continuous integration
 *Y&P ch. 23.*
 - **What it is:** every push runs the whole quality pipeline automatically: format, build, size, lint, tests, coverage, gas and static analysis.
 - **Why here:** it makes every result above **repeatable and enforced**. A future change that breaks k, raises gas or lowers coverage is caught before merging. See [ci.md](ci.md).
@@ -210,7 +188,6 @@ No single technique is enough. Each covers a weakness of another:
 | Examples only test chosen points | Partitioning and boundaries choose points systematically; fuzzing samples the rest |
 | Fuzzing samples single calls | Invariant testing samples *sequences* |
 | Sampling is never exhaustive | Bounded exhaustive testing checks *every* small input, where rounding errors concentrate |
-| Coverage shows code ran, not that it was checked | Mutation testing checks that tests detect changes |
 | Tests cannot model MEV or external readers | Manual review and static analysis |
 | One-off results go stale | CI re-runs everything on every change |
 
