@@ -65,7 +65,7 @@ Each gate's command was first run **locally on its demo branch** (raw output: [e
 | Demo branch | Injected fault | Gate expected to fail | Local result (same command as CI) | CI run |
 |---|---|---|---|---|
 | `main` (first push) | *(none: the real submitted code)* | `quality` → "Format check (src)" warns | `forge fmt --check src` exits 1. AMM.sol formatting (F-09) is a **genuine** issue | *link after push* |
-| `ci-demo/fee-bug` | Fee constant `997 → 998` in `AMM.sol` | `test` | **5 tests fail**: the exact-value examples, the constant check, the overflow ceiling, and the **differential fuzz test, which found a counterexample on its first input** | *link after push* |
+| `ci-demo/fee-bug` | Fee constant `997 → 998` in `AMM.sol` | `test` | **5 tests fail**: the exact-value examples, the constant check, the overflow ceiling, and the **exact-floor fuzz test, which found a counterexample at once** | *link after push* |
 | `ci-demo/no-k-check` | Delete the k check in `swap()` | `test` (and the `coverage` branch count) | **1 test fails**: `test_FeeOnTop_KCheckBlocksSwapThatWouldLowerK`, the test added to close the coverage gap. Without it, this deletion would go unnoticed | *link after push* |
 | `ci-demo/gas-regression` | An extra storage write (`swapCount++`) in `swap()` | `gas` | Gas probe: **swap 105,564 > budget 90,000**; `forge snapshot --check` exits 1 | *link after push* |
 | `ci-demo/format` | Mis-formatted test file | `quality` | `forge fmt --check test script` exits 1 | *link after push* |
