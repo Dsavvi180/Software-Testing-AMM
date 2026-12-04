@@ -1,5 +1,7 @@
 # Testing an Automated Market Maker (AMM)
 
+[![CI](https://github.com/Dsavvi180/Software-Testing-AMM/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/Dsavvi180/Software-Testing-AMM/actions/workflows/test.yml)
+
 This repository holds the evidence for my **Software Testing portfolio**. The software under test is the AMM I built for the Blockchain coursework: two Solidity smart contracts, tested with [Foundry](https://getfoundry.sh) and its forge-std testing library.
 
 > The contracts in `src/` are **exactly as submitted** for the Blockchain coursework (git tag `amm-submission`). Only tests, test helpers, documentation and CI were added.
@@ -74,7 +76,7 @@ scripts/              the coverage gate used by CI
 
 ## 5. Running the tests
 
-Requires [Foundry](https://getfoundry.sh) v1.10.0. Clone with submodules: `git clone --recursive <repo-url>`.
+Requires [Foundry](https://getfoundry.sh) v1.10.0. Clone with submodules: `git clone --recursive https://github.com/Dsavvi180/Software-Testing-AMM.git`.
 
 ```shell
 forge test                                              # all tests (fast local settings)
