@@ -56,14 +56,14 @@ A change is only "green" when every job passes.
 
 A pipeline that is always green proves nothing, so it must be shown to **fail when it should**. Each `ci-demo/*` branch adds **one deliberate fault**.
 
-Every gate was first run locally on each branch, with the same commands as CI (raw output: [evidence/ci-demo-local.txt](evidence/ci-demo-local.txt)). The GitHub Actions run links are added once the repository is pushed.
+Every gate was first run locally on each branch, with the same commands as CI (raw output: [evidence/ci-demo-local.txt](evidence/ci-demo-local.txt)). Each branch was then pushed to GitHub, and the Actions run is linked below. All runs: [Actions tab](https://github.com/Dsavvi180/Software-Testing-AMM/actions).
 
-| Branch | Deliberate fault | Expected result | Local result | CI run |
+| Branch | Deliberate fault | Expected | GitHub Actions result | Detail (local run) |
 |---|---|---|---|---|
-| `main` | None (the code as submitted) | Green, with a warning from the `src/` format check | All gates pass; the `src/` format check reports the layout difference | *link after push* |
-| `ci-demo/fee-bug` | Fee constant changed from 997 to 998 | `test` fails | **5 tests fail**: the hand-calculated examples, the constant check, the overflow limit, and a fuzz test that found a counterexample at once | *link after push* |
-| `ci-demo/no-k-check` | The safety check that k never falls is deleted from `swap` | `test` fails | **1 test fails**: the one added to close the coverage gap. Coverage stays at 100%, because the deleted check takes its branch with it | *link after push* |
-| `ci-demo/format` | A badly formatted test file | `quality` fails, so the other jobs are skipped | The format check fails; everything else would pass | *link after push* |
+| `main` | None (the code as submitted) | Green | ✅ [**passed**](https://github.com/Dsavvi180/Software-Testing-AMM/actions/runs/47286728788): all 3 jobs green. The `src/` format step is flagged but allowed to fail, as designed | All 112 tests pass, 100% coverage |
+| `ci-demo/fee-bug` | Fee constant changed from 997 to 998 | `test` fails | ❌ [**failed**](https://github.com/Dsavvi180/Software-Testing-AMM/actions/runs/47286732238): `quality` passed, `test` failed. `coverage` also failed, because measuring coverage re-runs the tests | **5 tests fail**: the hand-calculated examples, the constant check, the overflow limit, and a fuzz test that found a counterexample at once |
+| `ci-demo/no-k-check` | The safety check that k never falls is deleted from `swap` | `test` fails | ❌ [**failed**](https://github.com/Dsavvi180/Software-Testing-AMM/actions/runs/47286736191): `quality` passed, `test` and `coverage` failed | **1 test fails**: the one added to close the coverage gap |
+| `ci-demo/format` | A badly formatted test file | `quality` fails | ❌ [**failed**](https://github.com/Dsavvi180/Software-Testing-AMM/actions/runs/47286740015): the format check failed in `quality`, so `test` and `coverage` were skipped | Only the format check fails |
 
 The `no-k-check` row is the key result. The deleted check is only caught because coverage analysis prompted a test for a branch that had seemed unreachable. Before that test existed, CI would have stayed green.
 
