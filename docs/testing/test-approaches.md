@@ -72,7 +72,7 @@ Each testing level and technique used on the AMM: what it is, how it is done her
 - **Why:** some issues are design decisions that no test can "fail".
 
 ### B8. Continuous integration
-- **What:** GitHub Actions runs formatting, build, lint, all tests, the coverage gate and Slither static analysis on every push. See [ci.md](ci.md).
+- **What:** GitHub Actions runs formatting, build, lint, all tests and the coverage gate on every push. See [ci.md](ci.md).
 - **Why:** every result above is re-checked automatically on every change.
 
 ---
@@ -84,7 +84,7 @@ Each testing level and technique used on the AMM: what it is, how it is done her
 | Examples only test chosen points | Boundary values choose the points systematically, and fuzzing samples thousands more |
 | Fuzzing tests single calls | Invariant testing tests random *sequences* of calls by several users |
 | Well-behaved mocks hide token risks | Unusual and malicious mock tokens |
-| Tests only check what someone thought of | Manual review and static analysis |
+| Tests only check what someone thought of | Manual review and linting |
 | One-off results go out of date | CI re-runs everything on every change |
 
 **Approaches not used, and why:**

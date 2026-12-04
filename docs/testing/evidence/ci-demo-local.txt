@@ -1,6 +1,5 @@
 Every CI gate, run locally on main and on each fault-injection branch, using the same commands as
-.github/workflows/test.yml (tests with FOUNDRY_PROFILE=ci). Slither is not repeated here: none of the faults is
-the kind of pattern it detects (see slither.txt for its run on src/). In CI, a failing quality job stops the other jobs.
+.github/workflows/test.yml (tests with FOUNDRY_PROFILE=ci). In CI, a failing quality job stops the other jobs.
 Exit code 0 = pass, non-zero = fail.
 
 === main: no fault (the code as submitted)

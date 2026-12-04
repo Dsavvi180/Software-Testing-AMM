@@ -2,7 +2,7 @@
 
 **Code reviewed:** [`src/AMM.sol`](../../src/AMM.sol) and [`src/CommitRevealSwap.sol`](../../src/CommitRevealSwap.sol), at tag `amm-submission`.
 
-**Method:** a manual read-through of both contracts against well-recognised Solidity practices. Automated static analysis (Slither and `forge lint`) runs in CI; its results are in [ci.md](ci.md).
+**Method:** a manual read-through of both contracts against well-recognised Solidity practices. Automated linting (`forge lint`) runs in CI; its results are in [ci.md](ci.md).
 
 ---
 

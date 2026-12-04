@@ -30,7 +30,7 @@ Requirements (requirements.md) ────────────────�
 | When | What runs |
 |---|---|
 | While writing tests (locally) | `forge test`: every test, with fast settings |
-| On every push (CI, see [ci.md](ci.md)) | Format, build, lint, every test with thorough settings, the coverage gate, Slither |
+| On every push (CI, see [ci.md](ci.md)) | Format, build, lint, every test with thorough settings, and the coverage gate |
 
 Generative AI was used alongside manually written tests to generate a wider range of test cases.
 

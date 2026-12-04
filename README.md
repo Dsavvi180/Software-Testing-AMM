@@ -51,7 +51,7 @@ Details: [docs/testing/results.md](docs/testing/results.md).
 | LO3 and LO4: results, targets and limitations | [results.md](docs/testing/results.md) |
 | LO5.1: code review | [review.md](docs/testing/review.md) |
 | LO5.2–5.4: CI pipeline | [ci.md](docs/testing/ci.md), [`.github/workflows/test.yml`](.github/workflows/test.yml) |
-| Raw outputs (test run, coverage report, static analysis) | [docs/testing/evidence/](docs/testing/evidence/) |
+| Raw outputs (test run, coverage report, lint) | [docs/testing/evidence/](docs/testing/evidence/) |
 
 ---
 
@@ -93,7 +93,6 @@ GitHub Actions runs on every push and pull request ([details](docs/testing/ci.md
 | **Quality** (runs first) | Formatting, compilation, contract size, lint | A test file is badly formatted, the code doesn't build, a contract is over the size limit, or lint reports a high or medium issue |
 | **Tests** | All 112 tests with the thorough settings | Any test fails |
 | **Coverage** | Coverage of `src/` | Lines or functions below 100%, or branches below 95% |
-| **Slither** | Static analysis for known vulnerability patterns | Any high-severity finding |
 
 ---
 
