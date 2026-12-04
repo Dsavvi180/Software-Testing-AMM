@@ -1,16 +1,55 @@
-=== ci-demo/fee-bug: fee constant 997 -> 998
-[FAIL: assertion failed: 998 != 997] test_Constructor_SetsTokensMetadataAndEmptyState() (gas: 85117)
-[FAIL: assertion failed: 665001 > 664999; counterexample: calldata=0xe42a1c8400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000029b args=[0, 0, 667]] testFuzz_getAmountOut_IsExactFloor(uint256,uint256,uint256) (runs: 0, μ: 0, ~: 0)
-[FAIL: assertion failed: 9881383789778015406 != 9871580343970612988] test_getAmountOut_KnownValue() (gas: 11428)
-[FAIL: panic: arithmetic underflow or overflow (0x11)] test_getAmountOut_OverflowCeiling() (gas: 7643)
-[FAIL: assertion failed: 9881383789778015406 != 9871580343970612988] test_Swap_MatchesFormulaAndIncreasesK() (gas: 348001)
-Ran 15 test suites in 2.27s (2.52s CPU time): 110 tests passed, 5 failed, 0 skipped (115 total tests)
-=== ci-demo/no-k-check: delete the k check in swap()
-[FAIL: next call did not revert as expected] test_FeeOnTop_KCheckBlocksSwapThatWouldLowerK() (gas: 5007976)
-Ran 15 test suites in 2.31s (2.57s CPU time): 114 tests passed, 1 failed, 0 skipped (115 total tests)
-=== ci-demo/gas-regression: extra storage write in swap()
-[FAIL: swap 0->1 over budget: 105564 > 90000] test_GasProbe_AllOperationsWithinBudget() (gas: 129259270)
-Suite result: FAILED. 0 passed; 1 failed; 0 skipped; finished in 23.90ms (23.35ms CPU time)
-snapshot check exit: 1
-=== ci-demo/format: mis-formatted test file
-fmt check exit: 1
+Every CI gate, run locally on main and on each fault-injection branch, using the same commands as
+.github/workflows/test.yml (tests with FOUNDRY_PROFILE=ci). Slither is not repeated here: none of the faults is
+the kind of pattern it detects (see slither.txt for its run on src/). In CI, a failing quality job stops the other jobs.
+Exit code 0 = pass, non-zero = fail.
+
+=== main: no fault (the code as submitted)
+quality  | format (tests, scripts) exit: 0
+quality  | format (src, warning only) exit: 1
+quality  | build + sizes exit: 0
+quality  | lint src exit: 0
+test     | Ran 13 test suites in 9.32s (13.30s CPU time): 112 tests passed, 0 failed, 0 skipped (112 total tests)
+coverage | lines        93/93   = 100.00%   target >= 100%   OK
+coverage | functions    12/12   = 100.00%   target >= 100%   OK
+coverage | branches     31/31   = 100.00%   target >= 95%   OK
+coverage | gate exit: 0
+
+=== ci-demo/fee-bug: ci-demo: fee constant 997 -> 998 (deliberate fault, must turn CI red)
+quality  | format (tests, scripts) exit: 0
+quality  | format (src, warning only) exit: 1
+quality  | build + sizes exit: 0
+quality  | lint src exit: 0
+test     | [FAIL: assertion failed: 998 != 997] test_Constructor_SetsTokensMetadataAndEmptyState() (gas: 85117)
+test     | [FAIL: assertion failed: 9881383789778015406 != 9871580343970612988] test_Swap_MatchesFormulaAndIncreasesK() (gas: 348001)
+test     | [FAIL: assertion failed: 665001 > 664999; counterexample: calldata=0xe42a1c8400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+test     | [FAIL: assertion failed: 9881383789778015406 != 9871580343970612988] test_getAmountOut_KnownValue() (gas: 11428)
+test     | [FAIL: panic: arithmetic underflow or overflow (0x11)] test_getAmountOut_OverflowCeiling() (gas: 7643)
+test     | Ran 13 test suites in 9.49s (12.43s CPU time): 107 tests passed, 5 failed, 0 skipped (112 total tests)
+coverage | lines        93/93   = 100.00%   target >= 100%   OK
+coverage | functions    12/12   = 100.00%   target >= 100%   OK
+coverage | branches     31/31   = 100.00%   target >= 95%   OK
+coverage | gate exit: 0
+
+=== ci-demo/no-k-check: ci-demo: delete the k check in swap() (deliberate fault, must turn CI red)
+quality  | format (tests, scripts) exit: 0
+quality  | format (src, warning only) exit: 1
+quality  | build + sizes exit: 0
+quality  | lint src exit: 0
+test     | [FAIL: next call did not revert as expected] test_FeeOnTop_KCheckBlocksSwapThatWouldLowerK() (gas: 5007976)
+test     | Ran 13 test suites in 9.45s (12.36s CPU time): 111 tests passed, 1 failed, 0 skipped (112 total tests)
+coverage | lines        92/92   = 100.00%   target >= 100%   OK
+coverage | functions    12/12   = 100.00%   target >= 100%   OK
+coverage | branches     30/30   = 100.00%   target >= 95%   OK
+coverage | gate exit: 0
+
+=== ci-demo/format: ci-demo: mis-formatted test file (deliberate fault, must turn CI red)
+quality  | format (tests, scripts) exit: 1
+quality  | format (src, warning only) exit: 1
+quality  | build + sizes exit: 0
+quality  | lint src exit: 0
+test     | Ran 13 test suites in 9.47s (12.52s CPU time): 112 tests passed, 0 failed, 0 skipped (112 total tests)
+coverage | lines        93/93   = 100.00%   target >= 100%   OK
+coverage | functions    12/12   = 100.00%   target >= 100%   OK
+coverage | branches     31/31   = 100.00%   target >= 95%   OK
+coverage | gate exit: 0
+

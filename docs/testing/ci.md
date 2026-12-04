@@ -1,8 +1,8 @@
 # Continuous integration pipeline (LO5.2–5.4)
 
-**Pipeline definition:** [`.github/workflows/test.yml`](../../.github/workflows/test.yml), run by GitHub Actions on every push and pull request, and on demand.
+**Pipeline definition:** [`.github/workflows/test.yml`](../../.github/workflows/test.yml). GitHub Actions runs it on every push and pull request, and it can also be started by hand.
 
-**Why CI matters here:** a smart contract cannot be patched after deployment. Every quality check in this project therefore has to run **automatically and identically on every change**, so that a later edit cannot quietly break a property that was once tested. CI turns the one-off results in [results.md](results.md) into **enforced gates**.
+**Why CI matters here:** a smart contract cannot be patched after deployment. Every check therefore has to run automatically on every change, so that a later edit cannot quietly break something that was once tested.
 
 ---
 
@@ -12,77 +12,94 @@
 push / pull request
    │
    ▼
-quality ── fmt (tests, scripts) ─ fmt (src) ─ build + EIP-170 size ─ lint (high/med = error)
-   │            (cheapest checks first: no point testing code that doesn't build)
-   ├──────────────┬──────────────┬──────────────┐
-   ▼              ▼              ▼              ▼
- test          coverage         gas          slither
- ci profile:   lines/funcs      snapshot ±5%  static
- 10k fuzz,     100%, branches   + worst-case  analysis,
- 512×100       ≥95% gate        gas ≤ budget  fail on high
- invariants
+quality ── format (tests, scripts) ─ format (src, warning only) ─ build + contract size ─ lint
+   │          (cheapest checks first: no point testing code that does not build)
+   ├────────────────────┬────────────────────┐
+   ▼                    ▼                    ▼
+ test                 coverage             slither
+ all 112 tests,       lines/functions      static analysis,
+ 10,000 fuzz runs,    100%, branches       fails on any
+ 51,200 invariant     ≥ 95%                high-severity
+ actions                                   finding
 ```
 
-| Job | What it runs | What it guards | Requirement(s) | Why this design |
-|---|---|---|---|---|
-| `quality` | `forge fmt --check`, `forge build --sizes`, `forge lint` | Style, compilation, deployability, known bug patterns | QR1, MQ2 | Fast (under 1 min) and catches the most common breakage. The other jobs `need` it, so they don't waste time on code that doesn't build |
-| `test` | `forge test` with `FOUNDRY_PROFILE=ci` | All functional, safety, security and robustness tests | FR*, SR*, SEC*, ROB1, LIV1 | The `ci` profile runs **40× more fuzz runs** and **4× more invariant calls** than local work: it is thorough where time is cheap |
-| `coverage` | `forge coverage` + `scripts/check_coverage.py` | That the tests still reach every line, function and branch of `src/` | Adequacy (LO3) | Coverage that can silently fall is useless. The gate fails the build if new untested code is added |
-| `gas` | `forge snapshot --check --tolerance 5`, gas probe, `scripts/gas_stats.py` | Gas regressions; worst case per operation within budget | MQ1 | Users pay gas on every call, so a regression is a real cost. A 5% tolerance avoids failing on harmless noise |
-| `slither` | Slither static analysis | Known vulnerability patterns the tests may not target | SEC*, QR1 | An independent tool with a different method. It catches some classes of bug (e.g. ordering) that testing misses |
+| Job | What it runs | What it guards |
+|---|---|---|
+| `quality` | `forge fmt --check`, `forge build --sizes`, `forge lint src` | Formatting, compilation, the 24,576-byte deployment limit, known bug patterns. The other jobs only start if this passes |
+| `test` | `forge test` with the thorough `ci` settings | All unit, integration, system, fuzz and invariant tests |
+| `coverage` | `forge coverage` + [`scripts/check_coverage.py`](../../scripts/check_coverage.py) | Fails if line or function coverage drops below 100%, or branch coverage below 95% |
+| `slither` | Slither static analysis on `src/` | Fails on any high-severity finding |
 
-**Other design choices:**
-- **Pinned versions** (Foundry `v1.10.0`, solc 0.8.39, OpenZeppelin v5.7.0, Slither 0.11.6) make CI results identical to local ones and reproducible later.
-- **Least-privilege permissions** (`permissions: {}`, read-only per job) and `persist-credentials: false`: a CI job cannot push to the repository even if a dependency were compromised.
-- **The frozen `src/` on `main`:** `src/AMM.sol` keeps the formatting issues it was submitted with (review finding F-09). On `main` the `src` format step only *warns* (`continue-on-error`). On every other branch, including `fixes`, it must pass. This is an explicit, documented exception, not a hidden one.
+**Design choices:**
+- **Cheapest checks first:** the quality job takes under a minute, and the slower jobs only run once it passes.
+- **Pinned versions** (Foundry v1.10.0, solc 0.8.39, Slither 0.11.6): CI gives the same results as a local run.
+- **Read-only permissions** for every job: a job cannot change the repository.
+- **The `src/` format check only warns.** The contracts are kept exactly as submitted, and their layout differs from Forge's default format. This is cosmetic only, with no effect on behaviour.
 
 ---
 
-## 2. How testing is embedded in the pipeline (5.3)
+## 2. Testing built into the pipeline (5.3)
 
-| Level / technique | Where it runs | Depth in CI |
+| What | Job | How much |
 |---|---|---|
-| Unit tests (examples, partitions, boundaries) | `test` | All, every push |
-| Fuzz tests | `test` | 10,000 runs each (`ci` profile) |
-| Bounded exhaustive check | `test` | All 32,768 cases |
-| Integration (weird tokens, reentrancy, wrapper) | `test` | All, every push |
-| System scenarios (lifecycle, attacks) | `test` | All, every push |
-| Stateful invariants | `test` | 512 campaigns × 100 calls = 51,200 calls |
-| Coverage | `coverage` | Gate: lines/functions 100%, branches ≥ 95% |
-| Gas measurement | `gas` | Snapshot ±5% + per-operation budget |
-| Static analysis | `quality` (lint), `slither` | Lint high/med = error; Slither high = error |
+| Unit, integration and system tests | `test` | All of them, on every push |
+| Fuzz tests | `test` | 10,000 random inputs per property |
+| Invariant tests | `test` | 512 runs × 100 actions = 51,200 random actions |
+| Coverage | `coverage` | Enforced: 100% lines and functions, ≥ 95% branches. The report is saved with each run |
+| Static analysis | `quality` (lint), `slither` | Lint: high and medium issues fail the build. Slither: high issues fail the build |
+| Deployability | `quality` | The build fails if a contract is over the size limit |
 
-**Required level of testing for CI.** A change can only merge when every per-push job is green. This means: all tests pass at CI depth, coverage stays at target, gas stays in budget, and there are no high-severity lint or Slither findings.
+A change is only "green" when every job passes.
 
 ---
 
 ## 3. Showing the pipeline works (5.4)
 
-A pipeline that is always green proves nothing, so it has to be shown to **fail when it should**. For each gate, a deliberate fault was injected on a throwaway `ci-demo/*` branch. The expected red run is recorded below, followed by the green run once the fault is reverted.
+A pipeline that is always green proves nothing, so it must be shown to **fail when it should**. Each `ci-demo/*` branch adds **one deliberate fault**.
 
-Each gate's command was first run **locally on its demo branch** (raw output: [evidence/ci-demo-local.txt](evidence/ci-demo-local.txt)). The GitHub Actions runs are linked once the repository is pushed.
+Every gate was first run locally on each branch, with the same commands as CI (raw output: [evidence/ci-demo-local.txt](evidence/ci-demo-local.txt)). The GitHub Actions run links are added once the repository is pushed.
 
-| Demo branch | Injected fault | Gate expected to fail | Local result (same command as CI) | CI run |
+| Branch | Deliberate fault | Expected result | Local result | CI run |
 |---|---|---|---|---|
-| `main` (first push) | *(none: the real submitted code)* | `quality` → "Format check (src)" warns | `forge fmt --check src` exits 1. AMM.sol formatting (F-09) is a **genuine** issue | *link after push* |
-| `ci-demo/fee-bug` | Fee constant `997 → 998` in `AMM.sol` | `test` | **5 tests fail**: the exact-value examples, the constant check, the overflow ceiling, and the **exact-floor fuzz test, which found a counterexample at once** | *link after push* |
-| `ci-demo/no-k-check` | Delete the k check in `swap()` | `test` (and the `coverage` branch count) | **1 test fails**: `test_FeeOnTop_KCheckBlocksSwapThatWouldLowerK`, the test added to close the coverage gap. Without it, this deletion would go unnoticed | *link after push* |
-| `ci-demo/gas-regression` | An extra storage write (`swapCount++`) in `swap()` | `gas` | Gas probe: **swap 105,564 > budget 90,000**; `forge snapshot --check` exits 1 | *link after push* |
-| `ci-demo/format` | Mis-formatted test file | `quality` | `forge fmt --check test script` exits 1 | *link after push* |
+| `main` | None (the code as submitted) | Green, with a warning from the `src/` format check | All gates pass; the `src/` format check reports the layout difference | *link after push* |
+| `ci-demo/fee-bug` | Fee constant changed from 997 to 998 | `test` fails | **5 tests fail**: the hand-calculated examples, the constant check, the overflow limit, and a fuzz test that found a counterexample at once | *link after push* |
+| `ci-demo/no-k-check` | The safety check that k never falls is deleted from `swap` | `test` fails | **1 test fails**: the one added to close the coverage gap. Coverage stays at 100%, because the deleted check takes its branch with it | *link after push* |
+| `ci-demo/format` | A badly formatted test file | `quality` fails, so the other jobs are skipped | The format check fails; everything else would pass | *link after push* |
 
-The `no-k-check` row ties the evidence together. That fault is caught **only** because coverage analysis prompted a test for a branch that had looked unreachable. With the original suite, CI would have stayed green.
+The `no-k-check` row is the key result. The deleted check is only caught because coverage analysis prompted a test for a branch that had seemed unreachable. Before that test existed, CI would have stayed green.
 
-**What kinds of issue the pipeline would catch, with examples:**
-- **A logic change** (wrong operator, wrong constant, deleted check): `test`.
-- **New code without tests:** `coverage`, through the function or branch gate.
-- **A gas regression**, for example storing more state per swap: `gas`.
-- **A contract outgrowing the deployment limit:** `quality` (`build --sizes`).
-- **A known vulnerability pattern**, for example a new external call before a state update: `slither` / `lint`.
+---
 
-**What it would NOT catch:**
-- an economic design flaw no test or invariant describes
-- weaker tests, for example someone deleting an assertion (coverage would not drop)
-- a bug that only appears with a real mainnet token
-- real MEV behaviour
+## 4. Static analysis results
 
-These are covered by review ([review.md](review.md)) and listed as gaps in [results.md](results.md).
+Raw outputs: [`evidence/slither.txt`](evidence/slither.txt), [`evidence/forge-lint-src.txt`](evidence/forge-lint-src.txt).
+
+**Slither 0.11.6: 6 results, all "incorrect-equality" (medium), all false positives.** Slither warns about `== 0` comparisons because an attacker can sometimes push a value, usually a token balance, away from the expected number. Here every flagged comparison is on a value an attacker cannot manipulate:
+
+| Location | Flagged | Why it is safe |
+|---|---|---|
+| [AMM.sol:106](../../src/AMM.sol#L106), [:127](../../src/AMM.sol#L127) | `supply == 0` | The LP supply only changes through the contract's own mint and burn, so it cannot be moved from outside |
+| [AMM.sol:138](../../src/AMM.sol#L138) | `liquidity == 0` | Checks "would mint nothing", which is the intent |
+| [AMM.sol:158](../../src/AMM.sol#L158) | `amount0 == 0 \|\| amount1 == 0` | Calculated from stored reserves, not balances |
+| [AMM.sol:200](../../src/AMM.sol#L200) | `amountOut == 0` | Checks "trader would receive nothing", which is the intent |
+| [AMM.sol:221](../../src/AMM.sol#L221) | `amountIn == 0` | Input validation |
+
+**`forge lint` on `src/`: no findings.** Two lints are switched off inline, each with a reason next to it:
+- `block-timestamp`: the timestamp is only used for user-chosen deadlines.
+- `reentrancy-events`: an event must come after the swap because it reports the output amount, and `nonReentrant` prevents any reordering.
+
+---
+
+## 5. What the pipeline would and would not catch
+
+**Would catch:**
+- a logic change (wrong operator, wrong constant, deleted check): `test`
+- new code without tests: `coverage`
+- a contract growing past the deployment limit: `quality`
+- a known vulnerability pattern: `slither`, `lint`
+
+**Would not catch:**
+- a design flaw no test describes
+- a bug that only appears with a real deployed token
+- weaker tests, e.g. a deleted assertion (coverage would not drop)
+- a rise in gas cost, because gas is not checked
