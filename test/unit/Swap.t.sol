@@ -64,8 +64,8 @@ contract SwapTest is AMMTestBase {
 
     /// @notice ROB1/SEC: a zero-amount swap must revert EVEN IF a donation is sitting in the pool.
     ///         Why: with no donation, getAmountOut(0) reverts anyway, so the `amountIn == 0` check looks redundant.
-    ///         With a donation present, removing it would let anyone claim the donation for FREE with a 0-token swap. So the check is NOT redundant. (A 1-wei swap can still
-    ///         claim it; that is finding F-02.)
+    ///         With a donation present, removing it would let anyone claim the donation for FREE with a 0-token
+    ///         swap, so the check is NOT redundant. (A 1-wei swap can still claim it; see the donation test below.)
     function test_RevertWhen_SwapZeroAmountEvenWithDonationPresent() public {
         _seed();
         vm.prank(attacker);
@@ -136,7 +136,7 @@ contract SwapTest is AMMTestBase {
         _swap(trader, address(token0), 10e18);
     }
 
-    /// @notice Records a design behaviour (review finding F-02): tokens sent directly to the pool are credited to
+    /// @notice Records a design behaviour: tokens sent directly to the pool are credited to
     ///         the NEXT swapper, because swap measures `balance − reserve`. Here a 1-wei swap gets the price of
     ///         1 wei + a 10-token donation. This harms only the donor (LPs still gain; SR2 holds). It is
     ///         documented so integrators never send tokens to the pool before calling swap in a separate

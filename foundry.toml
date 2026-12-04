@@ -3,9 +3,6 @@ src = "src"
 out = "out"
 libs = ["lib"]
 solc_version = "0.8.39"
-# Test-only file access: the gas probe (test/system/GasProbe.t.sol) writes its raw measurements
-# here when run with GAS_PROBE=true. See docs/testing/test-plan.md §6.
-fs_permissions = [{ access = "read-write", path = "./docs/testing/evidence" }]
 
 # Fast settings for local development (docs/testing/test-plan.md §4).
 [profile.default.fuzz]
@@ -23,5 +20,8 @@ runs = 10000
 [profile.ci.invariant]
 runs = 512
 depth = 100
+
+[lint]
+exclude_lints = ["environment-read-across-mutation"]
 
 # See more config options https://github.com/foundry-rs/foundry/blob/master/crates/config/README.md#all-options

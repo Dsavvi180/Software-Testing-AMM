@@ -165,7 +165,7 @@ contract NonStandardTokensTest is Test {
         pool.swap(address(normal), 10e18, 0, block.timestamp);
     }
 
-    /// @notice Evidence for review finding F-07. removeLiquidity has NO k check, so with this token every
+    /// @notice The defect found by closing the coverage gap (docs/testing/review.md). removeLiquidity has NO k check, so with this token every
     ///         withdrawal also burns 1% of the payout from the POOL, and the remaining LPs lose value. Requirement
     ///         SR2 is violated, but ONLY for this exotic token type. The invariant suite cannot find this, because
     ///         its handler uses well-behaved MockERC20s (a limitation of mocks, recorded in results.md).
@@ -190,14 +190,14 @@ contract NonStandardTokensTest is Test {
           REBASING TOKEN (balances shrink without a transfer)
     //////////////////////////////////////////////////////////////*/
 
-    /// @notice Evidence for review finding F-08. After a negative rebase the pool holds 999 but still records 1000.
+    /// @notice Records the behaviour with a rebasing token. After a negative rebase the pool holds 999 but still records 1000.
     ///         The AMM credits `balance − reserve`, so the NEXT user to send this token silently PAYS THE DEFICIT:
     ///         - an input SMALLER than the deficit makes the subtraction underflow, so the call reverts (panic 0x11)
     ///         - a larger input succeeds, but is credited only (input − deficit): 10 in is priced as 9
     ///         The pool and its LPs are made whole at that user's expense, so rebasing tokens are documented as
     ///         unsupported.
     ///         (First version of this test expected EVERY swap to revert; it failed and revealed this more subtle
-    ///         behaviour. See test-plan.md evolution log.)
+    ///         behaviour.)
     function test_NegativeRebase_NextTraderPaysTheDeficit() public {
         RebasingToken reb = new RebasingToken();
         (AMM pool,) = _poolWith(address(reb));

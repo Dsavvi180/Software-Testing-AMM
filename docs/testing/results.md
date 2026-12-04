@@ -1,224 +1,83 @@
-# Test results and evaluation (LO3.3–3.4, LO4)
+# Test results and evaluation (LO3, LO4)
 
-This document reports **what the testing found**, **how good the testing itself is**, and **where it falls short**. Raw outputs are in [`evidence/`](evidence/). Every number can be reproduced with the commands in §9.
-
----
-
-## Targets
-
-Each target is set for what it measures and *why that level* is appropriate for code that holds other people's money. They are realistic for a small contract with good tooling. A production team would aim for the same levels, plus an external audit.
-
-| # | Measure | Target | Why this level |
-|---|---|---|---|
-| T1 | Tests passing | 100% at CI depth | Any failing test is a known defect or a broken test. Neither may merge |
-| T2 | Line and function coverage of `src/` | **100%** | The contracts are small (about 330 lines). Code that is never executed has *no* evidence behind it, and in a contract that can't be patched, there is no excuse for untested code |
-| T3 | Branch coverage of `src/` | **≥ 95%** | 100% is the aim, but some branches may be defensive and unreachable with honest tokens (the k check was one). Requiring 100% would push towards contrived tests or deleting defensive code. 95% leaves room for documented, unreachable branches |
-| T4 | Invariant campaigns | 0 violations over ≥ 256 runs × 50 calls (local) and 512 × 100 (CI) | Depth 50–100 covers long multi-user histories. Hundreds of independent runs make an unseen violation unlikely (see the rule of three, §7) |
-| T5 | Fuzz runs per property | ≥ 256 local, **10,000** in CI | At 10,000 runs with no failure, the rule of three bounds the per-input failure rate at about 0.03% for the sampled distribution |
-| T6 | Bounded exhaustive pricing check | Every pricing property holds for **every** input combination in 1..32 (32,768 cases) | Rounding errors are largest relative to small values. On a small domain a complete check is affordable and leaves nothing to chance; large values are covered by fuzzing (T5) |
-| T7 | Gas | Every operation's **worst case** ≤ its budget (requirements.md MQ1) | Users pay the worst case, not the average |
-| T8 | Contract size | < 24,576 bytes | Above this the contract cannot be deployed |
-| T9 | Static analysis | 0 unexplained high/medium findings | Every tool finding is either fixed or triaged with a reason |
-| T10 | Traceability | Every requirement has at least one passing test or review item | A requirement nobody checks is only a wish |
+Raw outputs are in [`evidence/`](evidence/). Every number can be reproduced with the commands in §7.
 
 ---
 
-## 1. Results at a glance
+## 1. Targets (LO4.2)
 
-| # | Target | Achieved | Met? | Evidence |
-|---|---|---|---|---|
-| T1 | All tests pass at CI depth | **115 / 115 pass**, `ci` profile | ✅ | [evidence/test-run-ci-profile.txt](evidence/test-run-ci-profile.txt) |
-| T2 | Line and function coverage 100% | **100% lines (93/93), 100% functions (12/12)**, 100% statements (136/136) | ✅ | [evidence/coverage-summary.txt](evidence/coverage-summary.txt), [HTML report](evidence/coverage-html/index.html) |
-| T3 | Branch coverage ≥ 95% | **100% (31/31)**, up from 96.15% after closing a gap (§4.2) | ✅ | same |
-| T4 | 0 invariant violations | **0 violations**: 7 invariants × 512 runs × 100 calls (51,200 calls) | ✅ | ci-profile run |
-| T5 | 10,000 fuzz runs per property | **11 properties × 10,000 runs**, no failures | ✅ | ci-profile run |
-| T6 | Every pricing property holds on all small inputs | **32,768 / 32,768 cases pass**, 3 properties checked in each | ✅ | [test/unit/PricingExhaustive.t.sol](../../test/unit/PricingExhaustive.t.sol), §4.3 |
-| T7 | Worst-case gas ≤ budget | **All 7 operations within budget** (7.4–22.0% headroom) | ✅ | [evidence/gas-stats.md](evidence/gas-stats.md) |
-| T8 | Size < 24,576 B | AMM **9,796 B**, CommitRevealSwap **3,782 B** | ✅ | `forge build --sizes` |
-| T9 | 0 unexplained high/medium static findings | Slither: 6 medium, **all triaged as false positives**; lint `src/`: 0 unsuppressed | ✅ | [review.md §4](review.md) |
-| T10 | Every requirement traced | **20 / 20** requirements have passing tests (QR1 also has review) | ✅ | [test-plan.md §7](test-plan.md) and §5 below |
-
----
-
-## 2. Planned versus implemented techniques (LO3.1)
-
-| Technique (test-approaches.md) | Planned | Implemented | Differences from the plan, and why |
-|---|---|---|---|
-| Example-based | ✅ | ✅ | — |
-| Category-partition / boundary values | ✅ | ✅ 59 unit tests | **Added:** extra boundary cases found during testing (address order, both minimums missed at once, token1-side dust, …) |
-| Property-based fuzzing | ✅ | ✅ 11 properties | — |
-| Differential | ✅ | ❌ removed | Dropped from scope. Pricing precision (MQ3) is instead checked by a property test that the output is exactly the rounded-down value, and the wrapper's test now checks against the quoted price |
-| Stateful invariants | ✅ | ✅ 7 invariants | — |
-| Symbolic execution | ✅ | ❌ removed | Trial runs proved only 2 of 4 pricing properties: the SMT solvers timed out on the non-linear ones, even with inputs cut to 8 bits. Both provable properties were already checked by fuzz tests, so the technique was **dropped from scope** and **replaced by bounded exhaustive testing** (not in the plan), which checks the pricing properties completely on a small domain (§4.3) |
-| Integration with weird tokens | ✅ 4 mocks | ✅ **6 mocks** | **Added `FeeOnTopToken`** (prompted by coverage) and **`RebasingToken`** (prompted by review), each producing a new finding |
-| Coverage | ✅ | ✅ | — |
-| Mutation testing | ✅ | ❌ removed | Dropped from scope. Test adequacy is judged by coverage, requirement coverage and run counts (§3); the limit this leaves is gap G9 |
-| Gas measurement + statistics | ✅ | ✅ | **Changed:** cold-storage measurement (`vm.cool`) so that later calls in a test are not falsely cheap |
-| Static analysis + review | ✅ | ✅ | — |
-| CI | ✅ | ✅ 5 jobs | The planned nightly mutation job was removed with mutation testing |
-
-**Totals by level:**
-
-| Level | Tests |
-|---|---|
-| Unit | 59 |
-| Integration | 27 |
-| System | 9, plus 1 invariant suite with 7 invariants |
-| Development-time (original) | 19 |
-| **Total** | **115** |
-
----
-
-## 3. Evaluation criteria per technique (LO3.2)
-
-Each technique gets the adequacy criterion that matches *what it is supposed to show*:
-
-| Technique | Criterion | Why this criterion |
+| Target | Level | Why |
 |---|---|---|
-| Unit / partition / boundary tests | Every partition and boundary in the requirement has a test (**requirement coverage**), plus **branch coverage** | Partitioning is about *classes of input*, so adequacy means every class was tried, and every branch the classes lead to ran |
-| Fuzz tests | **Number of runs** (10,000) and the **rule-of-three bound** on the failure rate | A random sample's strength is its size. The bound turns "no failures" into a number |
-| Invariant tests | **Runs × depth**, and **handler success rate** (from the call counters) | A campaign where every call reverts tests nothing. The counters show the actions were real |
-| Bounded exhaustive test | **Every** case in the domain checked (32,768 / 32,768) | Exhaustive testing is only complete if no case is skipped, so the test counts the cases it checked and asserts the total |
-| The whole suite | **Coverage** (did the tests reach the code?) plus **requirement coverage** (does every requirement have a test?) | Coverage alone overstates quality, because code can run without its result being checked. That limit is recorded as gap G9 |
-| Gas | **Worst case** (max) against budget; mean/sd/p95 to describe the spread | Users pay the worst case, and the distribution shows whether the worst case is typical |
-| Review | Every checklist item has a verdict, and every tool finding has a triage | Review is judged by completeness and justification, not by a number |
+| Line and function coverage of `src/` | **100%** | The contracts are small, so every line can and should have a test behind it |
+| Branch coverage of `src/` | **≥ 95%** | Allows for defensive branches that should be impossible to reach if the code is correct |
+| Fuzz tests | **0 failures**, 10,000 runs per property in CI | A large random sample makes an unseen failure unlikely |
+| Invariant tests | **0 violations** over 512 runs × 100 actions in CI | Covers long histories with several users |
+| Unit, integration, system and security tests | **All pass** | A failing test is either a defect or a broken test |
 
 ---
 
-## 4. Results (LO3.3)
+## 2. Results (LO3.3)
 
-### 4.1 Functional and safety testing
-- **115 tests pass** at CI depth.
-- **11 fuzz properties × 10,000 runs**, and **7 invariants over 51,200 random calls** (512 campaigns × 100), with no failure.
-- In the sampled final campaign, **65 of 66** handler actions did real work (deposits, withdrawals, swaps both ways, donations, commit-reveals, time jumps). The one skipped action was a dust withdrawal. So the invariants were checked against genuine activity.
+| Measure | Result | Target met? | Evidence |
+|---|---|---|---|
+| Tests | **112 / 112 pass** with the CI settings | ✅ | [evidence/test-run-ci-profile.txt](evidence/test-run-ci-profile.txt) |
+| Fuzz tests | **11 properties × 10,000 runs**, no failures | ✅ | same |
+| Invariant tests | **7 invariants, 0 violations** over 51,200 random actions | ✅ | same |
+| Coverage | **100%** lines (93/93), statements (136/136), branches (31/31) and functions (12/12) | ✅ (branches exceed 95%) | [evidence/coverage-summary.txt](evidence/coverage-summary.txt), [HTML report](evidence/coverage-html/index.html) |
 
-### 4.2 Coverage
-- Final: **100% lines, statements, branches and functions** on both contracts.
-- The first measurement had **96.15% branches on AMM.sol**. The never-executed branch was the defence-in-depth `KInvariantViolated` revert. Rather than calling it "unreachable" and stopping, we asked **what input would reach it**. The answer was a token that charges its fee *on top*. The new test shows the k check does protect LPs. The same token then revealed that `removeLiquidity` has no equivalent protection (**finding F-07**).
-- **Coverage analysis therefore directly produced a new defect finding.**
+**Tests by level:**
 
-### 4.3 Bounded exhaustive check
-- **All 32,768 cases pass.** For every `dx`, `x` and `y` in 1..32, the real `getAmountOut` was called and three properties were checked: k never decreases, the fee never favours the trader, and the output never empties the reserve.
-- **Why small values:** 1 wei is about 3% of 32, so rounding has its biggest relative effect here. Off-by-one and wrong-direction rounding bugs are most likely to show up on this domain.
-- **The domain is limited by gas:** N = 40 used 95% of the per-test gas limit, so N was reduced to 32 (§4.7).
-- **Not a proof for large values.** Large inputs are covered by the exact-floor fuzz test up to 2¹⁰⁰ and by the overflow-ceiling test.
-
-### 4.4 Gas (MQ1) and size (MQ2)
-
-Measured with cold storage per call, 100 samples per operation (20 for the first deposit). Raw data: [evidence/gas-samples.csv](evidence/gas-samples.csv).
-
-| Operation | n | mean | sd | median | p95 | max | budget | headroom | corr(size, gas) |
-|---|---|---|---|---|---|---|---|---|---|
-| `swap` 0→1 | 100 | 83,305 | 6.7 | 83,310 | 83,310 | 83,310 | 90,000 | 7.4% | +0.74 |
-| `swap` 1→0 | 100 | 83,351 | 6.7 | 83,356 | 83,356 | 83,356 | 90,000 | 7.4% | +0.74 |
-| `addLiquidity` (first) | 20 | 226,980 | 12.5 | 226,990 | 226,990 | 226,990 | 250,000 | 9.2% | +0.81 |
-| `addLiquidity` (later) | 100 | 117,060 | 10.9 | 117,061 | 117,073 | 117,073 | 150,000 | 22.0% | +0.86 |
-| `removeLiquidity` | 100 | 90,092 | 6.0 | 90,098 | 90,098 | 90,098 | 100,000 | 9.9% | +0.87 |
-| `commit` | 100 | 45,877 | 4.0 | 45,878 | 45,878 | 45,878 | 50,000 | 8.2% | +0.12 |
-| `reveal` | 100 | 183,632 | 6.7 | 183,637 | 183,637 | 183,637 | 220,000 | 16.5% | +0.74 |
-
-**How to read the statistics:**
-- The **spread is tiny**: sd ≤ 13 gas, about 0.01% of the cost.
-- The size–gas correlation is **statistically strong** (≈ +0.8) but **practically negligible**: a few dozen gas across trade sizes varying by a factor of 50,000. It most likely comes from small per-byte costs of handling larger values (the exact source was not isolated), not from the AMM logic.
-- So a single measurement *would* have been representative here. Without measuring the distribution, we could not have known that.
-- The cold-storage measurement (83,310) agrees to within 12 gas with the baseline from Foundry's gas report (83,322), an independent cross-check of the instrumentation.
-
-### 4.5 Static analysis
-- Slither ran 102 detectors and produced 6 results, all `incorrect-equality`, all false positives (each triaged in [review.md §4](review.md)). There were **no** reentrancy, unchecked-transfer or arbitrary-send results.
-- `forge lint`: `src/` clean (2 justified inline suppressions); `test/` has 11 environment-read warnings, not applicable without `via-ir`.
-
-### 4.6 Measured security and economic results
-| Scenario | Result |
-|---|---|
-| Sandwich, victim with **no** slippage limit | victim loses **1.70** tokens (17% of a 10-token trade); attacker gains **1.19** |
-| Sandwich, victim with a **1%** limit | best possible front-run is 5.07 tokens; attacker gains at most **0.07** (**17× less**) |
-| Inflation attack | victim loses nothing; attacker loses about 999 of the 1000-token donation |
-| LP fee income (20 + 20 round trips) | early LP **+0.83%**, later LP **+0.28%** (earlier LPs earn more, as expected) |
-
-### 4.7 Defects found
-**In the system under test** (13 findings, [review.md §3](review.md)):
-- 3 of them, F-01, F-09 and F-10, are fixed on `fixes`, with F-01 fixed test-first.
-- New findings that came *from testing*: **F-07** (coverage), **F-08** (a failed expectation), and **F-03** observed in practice by the spy contract.
-
-**In the tests themselves.** Testing the tests matters as much as testing the code:
-1. The first integration run had **7 failures** caused by a helper that never seeded the pool, plus one wrong expected error. Both were fixed in the tests, with no `src/` change.
-2. The first rebasing test **expected the wrong behaviour**. It failed and showed that the *next trader pays the deficit* (F-08).
-3. The exhaustive test used **95% of the per-test gas limit**, so its domain was reduced for safety under coverage builds.
-
----
-
-## 5. Evaluation: what the results tell us (LO3.4)
-
-| Req. | Strongest evidence | Verdict |
+| Level | Folder | Tests |
 |---|---|---|
-| FR1 pricing | Exact examples; exact-floor fuzz (10,000 runs); exhaustive (32,768) | **Met** |
-| FR2 first deposit | Boundary √ = 1000 / 1001 | **Met** |
-| FR3 proportional deposit | Both branches + the tie case; slippage boundaries | **Met** |
-| FR4 withdrawal + fees | Exact pro-rata; lifecycle shows fee income | **Met** |
-| FR5 commit-reveal | Every rule has a negative test; a reveal pays exactly the quoted price (fuzz) | **Met** |
-| FR6 events | `expectEmit` on every event, including fee-on-transfer amounts | **Met** |
-| SR1 k / reserves | Fuzz, exhaustive, invariant (51,200 calls), defence branch tested | **Met** |
-| SR2 value per share | Invariant + fuzz | **Met for standard and fee-on-transfer tokens; NOT for fee-on-top tokens (F-07)** |
-| SR3 never empties | Invariant; fuzz and exhaustive checks that no trade empties the reserve | **Met** |
-| LIV1 can always withdraw | Invariant with snapshot and rollback | **Met** |
-| SEC1 reentrancy | 4 attack paths blocked | **Met**; read-only reentrancy for integrators open (F-03) |
-| SEC2 inflation | Attack executed; attacker loses | **Met** |
-| SEC3 sandwich | Loss quantified and capped by the limit | **Met** (bounded, not eliminated: F-12) |
-| SEC4 weird tokens | 6 mocks | **Partly met**: no-return, returns-false and fee-on-transfer are handled; fee-on-top and rebasing are unsupported (F-07, F-08) |
-| SEC5 commitments private | Other sender, replay, re-commit | **Met** |
-| ROB1 bad inputs | Every error class tested | **Met**, except the F-01 panic (fixed on `fixes`) |
-| MQ1 gas | Worst case within budget | **Met** |
-| MQ2 size | 9.8 KB / 3.8 KB | **Met** |
-| MQ3 precision | Zero rounding error (exact-floor fuzz); every rounding favours the pool | **Met** |
-| QR1 maintainability | Review + lint | **Met on `fixes`**; on `main`, formatting and comment issues remain (F-09, F-10) |
+| Unit | `test/unit/` | 58 |
+| Integration | `test/integration/` | 26 |
+| System | `test/system/` | 8 |
+| Invariant | `test/invariant/` | 7 invariants (Foundry counts them as 1 suite) |
+| Original tests, written with the contracts | `test/AMM.t.sol`, `test/CommitRevealSwap.t.sol` | 19 |
 
-**Overall confidence.** The core financial guarantees are supported by several *independent* techniques that agree: example, partition, fuzz, exhaustive, invariant and review. Confidence in them is high. The guarantees are: correct pricing, no free value extraction, LPs never diluted by honest tokens, the pool never emptied, and funds never locked. Confidence is lower for behaviour with **unusual real-world tokens** and for **real MEV conditions**, both of which can only be modelled here.
+**Coverage found a defect.** The first coverage run reported **96% branch coverage**. The one branch never executed was the safety check in `swap` that reverts if k would fall. With normal tokens it cannot be reached. A new mock token that charges its fee *on top* (`FeeOnTopToken`) reaches it, and the test shows the check protects LPs. The same token then revealed that `removeLiquidity` has no equivalent check, so withdrawing this token makes the remaining LPs lose value (see [review.md](review.md)). Branch coverage is now 100%.
 
 ---
 
-## 6. Gaps and omissions in the testing (LO4.1)
+## 3. Evaluation of the results (LO3.4)
 
-| # | Gap | Why it exists | Impact | Remedy |
-|---|---|---|---|---|
-| G1 | **No real tokens**: every token is a mock | No mainnet-fork setup (needs an RPC provider and API key) | A real token's quirk that no mock imitates is untested (F-07 and F-08 were only found because someone *thought* to model them) | Fork tests against USDT, USDC, stETH and a fee-on-transfer token (`vm.createSelectFork`) |
-| G2 | **No real MEV environment** | There is no mempool or block builder locally | The sandwich test places transactions by hand; it cannot show what a builder *would* do | Simulate on a forked chain with a bundle simulator, or measure on a testnet |
-| G3 | **No formal proof** of the pricing properties | Fuzzing samples inputs, and the exhaustive check is complete only on small inputs. No proof tool is used | Confidence for large values rests on sampled checks, not proof | A short proof on paper in the report, or a prover that handles non-linear integer arithmetic (e.g. Certora or Isabelle) |
-| G4 | **The invariant handler shapes the search** | Bounded inputs and a fixed set of actions | Sequences the handler cannot produce (e.g. exotic-token pools, LP-token transfers between users) are never explored | Add more handler actions (LP transfers, a fee-on-top pool) and a run with unbounded inputs |
-| G5 | **Fuzz confidence is distribution-dependent** | `bound()` and Foundry's edge-biased generator decide what is sampled | The rule-of-three bound only holds for the *sampled* distribution | Longer nightly campaigns; corpus-guided fuzzing |
-| G6 | **Self-review** | Single author | Shared blind spots between the code and the review | An independent audit or peer review |
-| G7 | **Gas excludes the base transaction and calldata cost** | Frame-level measurement | Numbers are about 21,000+ gas below what a user actually pays | Measure full transactions on a local node (`anvil`) with `cast` receipts |
-| G8 | **Read-only reentrancy is only observed, not prevented** | `src/` is frozen | Integrators could be harmed | Guarded getter (F-03 recommendation) |
-| G9 | **Coverage shows code ran, not that its result was checked** | Test adequacy is judged by coverage and requirement coverage only | A test could execute a line without asserting on its result, and no measure here would show it | Mutation testing (`forge test --mutate`), which injects small faults and checks that the tests detect them |
-
-## 7. How the testing compares with the targets (LO4.3)
-
-Every target T1–T10 was **met or exceeded**.
-- The exhaustive check (T6) is complete on its small domain, but it is **not** a proof for large values. That is why it is paired with the exact-floor fuzz test up to 2¹⁰⁰ and an overflow-ceiling test.
-
-**Interpreting "0 failures" statistically (rule of three).** If N independent random trials find no failure, the 95% upper confidence bound on the per-trial failure probability is about 3/N:
-- 10,000 fuzz runs → ≤ **0.03%** per input
-- 51,200 invariant calls → ≤ **0.006%** per call, for the distribution sampled
-
-Invariant calls within one campaign are **not independent** (each depends on the state before it), so the per-campaign figure (512 campaigns → ≤ 0.59%) is the more conservative reading.
-
-## 8. What would be needed to reach or exceed the targets (LO4.4)
-
-1. **Add a proof (G3):** prove the pricing properties (k never decreases; the fee never favours the trader) by hand in the report, since the algebra is short, or in a prover that supports non-linear integer arithmetic.
-2. **Go beyond the mocks (G1):** add a `test/fork/` suite run nightly against real token contracts.
-3. **Strengthen invariants (G4):** add actions for LP-token transfers and a second pool with a fee-on-top token. The SR2 invariant would then *find* F-07 automatically instead of relying on a hand-written test.
-4. **Measure test strength (G9):** run mutation testing, so that adequacy rests on whether the tests *detect* faults, not only on whether they execute the code.
-5. **Independent review (G6):** a peer audit using the same checklist, comparing findings.
-6. **Production gate:** an external audit before any deployment holding real funds. No amount of self-testing replaces it.
+- **Strong confidence** in the swap, deposit and withdrawal functions and in the safety properties that protect funds, because each was checked by several techniques: examples, boundary values, fuzzing and invariants.
+- **Coverage limit:** 100% coverage shows every line ran, not that every result was checked. It also cannot show behaviour with real tokens or real transaction ordering.
+- **Fuzzing limit:** fuzzing samples random inputs. It does not prove correctness for every input.
 
 ---
 
-## 9. Reproducing every number
+## 4. Gaps and omissions (LO4.1)
+
+| Gap | Impact | What would close it |
+|---|---|---|
+| Never deployed to an Ethereum **testnet** | Behaviour on a real network is untested | Deploy to a testnet such as Sepolia and repeat the system tests there |
+| **Mock tokens**, not real ones | A real token's unusual behaviour may be missed | Mainnet-fork tests (a local copy of the blockchain) against real tokens |
+| No real **transaction ordering** | The sandwich attack is ordered by hand | Simulate on a forked chain |
+| **Unknown vulnerabilities** | Only known attack types were tested | An independent security audit |
+| **Coverage** shows code ran, not that its result was checked | Weak assertions would go unnoticed | Measure test strength directly, e.g. with mutation testing |
+| **Gas** is reported, not checked against a budget | A gas increase would go unnoticed | Add per-operation gas budgets |
+| The **invariant handler** has a fixed set of actions | Some sequences are never explored | Add actions, e.g. LP token transfers |
+
+---
+
+## 5. Comparison with the targets (LO4.3)
+
+Every target in §1 was met. Branch coverage reached 100%, above the 95% target, after the one missed branch was closed.
+
+## 6. What would be needed to go further (LO4.4)
+
+The targets were met, so the next steps go beyond them:
+1. Deploy to a testnet.
+2. Test against real tokens on a mainnet fork.
+3. Add more actions to the invariant handler.
+4. Formally verify the core properties, e.g. that k never decreases.
+
+---
+
+## 7. Reproducing every number
 
 ```shell
-FOUNDRY_PROFILE=ci forge test                                   # T1, T4, T5
-forge coverage --no-match-coverage "(test|script|lib)" --report summary   # T2, T3
-forge test --match-contract PricingExhaustive                  # T6
-GAS_PROBE=true forge test --match-test GasProbe && python3 scripts/gas_stats.py   # T7
-forge build --sizes                                             # T8
-slither . --filter-paths "lib/|test/"; forge lint src           # T9
+FOUNDRY_PROFILE=ci forge test                                            # tests, fuzz and invariant results
+forge coverage --no-match-coverage "(test|script|lib)" --report summary  # coverage
 ```

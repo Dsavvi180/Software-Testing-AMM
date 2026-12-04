@@ -14,7 +14,7 @@ import {AMMTestBase} from "../utils/AMMTestBase.sol";
 ///           - boundary value analysis (smallest input that pays out; overflow ceiling)
 ///           - category-partition (zero / tiny / normal / huge inputs)
 ///           - property-based fuzzing
-///         See docs/testing/test-approaches.md B1–B4.
+///         See docs/testing/test-approaches.md B1–B3.
 contract PricingTest is AMMTestBase {
     /*//////////////////////////////////////////////////////////////
                          getAmountOut: EXAMPLES
@@ -58,7 +58,7 @@ contract PricingTest is AMMTestBase {
     ///         The numerator amountIn·997·reserveOut must fit in 256 bits. At the ceiling it works; one wei
     ///         above, Solidity's checked arithmetic reverts (panic 0x11). It never wraps round to a wrong price.
     ///         Why it matters: proves overflow fails SAFELY. For a 1000-token pool the ceiling is about 1.2e32
-    ///         tokens, far beyond any real supply, so the limit has no practical effect (recorded in results.md).
+    ///         tokens, far beyond any real supply, so the limit has no practical effect.
     function test_getAmountOut_OverflowCeiling() public {
         uint256 reserve = 1000e18;
         uint256 ceiling = (type(uint256).max / reserve) / 997;
@@ -151,11 +151,8 @@ contract PricingTest is AMMTestBase {
     }
 
     /// @notice ROB1, error partition "zero reserveA". Records CURRENT behaviour: a raw division-by-zero panic
-    ///         (0x12) instead of a descriptive custom error.
-    ///         This is review finding F-01 (docs/testing/review.md). It is unreachable through addLiquidity
-    ///         (reserves are never 0 once supply > 0), but quote() is public, so integrators can hit it.
-    ///         The `fixes` branch changes this test-first (TDD): this test is replaced by one expecting
-    ///         InsufficientLiquidity, it fails (red), and the fix makes it pass (green).
+    ///         (0x12) instead of a descriptive custom error. It is unreachable through addLiquidity (reserves
+    ///         are never 0 once supply > 0), but quote() is public, so another contract calling it can hit it.
     function test_quote_ZeroReserveA_PanicsWithDivisionByZero() public {
         vm.expectRevert(stdError.divisionError);
         amm.quote(1e18, 0, 400e18);

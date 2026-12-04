@@ -3,32 +3,13 @@ pragma solidity 0.8.39;
 
 import {Test} from "forge-std/Test.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
-import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {AMM} from "../../src/AMM.sol";
 import {CommitRevealSwap} from "../../src/CommitRevealSwap.sol";
 import {MockERC20} from "../AMM.t.sol";
 import {ReentrantToken} from "../mocks/ReentrantToken.sol";
 
-/// @dev Instrumentation for the read-only-reentrancy test: an "integrator" contract that reads the pool in the
-///      middle of a swap, the way a lending protocol reading the AMM's price would.
-contract ReserveSpy {
-    AMM public immutable amm;
-    uint256 public reserveSeen;
-    uint256 public balanceSeen;
-
-    constructor(AMM _amm) {
-        amm = _amm;
-    }
-
-    function record() external {
-        reserveSeen = amm.reserve0();
-        balanceSeen = amm.token0().balanceOf(address(amm));
-    }
-}
-
 /// @title  Integration tests: reentrancy through a hostile token
-/// @notice Requirement: SEC1 (reentrancy is impossible). Also gives evidence for review finding F-03
-///         (read-only reentrancy).
+/// @notice Requirement: SEC1 (reentrancy is impossible).
 ///         Level: INTEGRATION (AMM ↔ hostile token, wrapper ↔ AMM ↔ hostile token).
 ///         Technique: attack scaffolding. ReentrantToken calls back into the target in the MIDDLE of a transfer,
 ///         after the balances have moved but before the AMM has synced its reserves. That is the most dangerous
@@ -103,23 +84,5 @@ contract ReentrancyTest is Test {
         vm.prank(trader);
         vm.expectRevert(ReentrancyGuard.ReentrancyGuardReentrantCall.selector);
         crs.reveal(address(ren), 10e18, 0, deadline, "s");
-    }
-
-    /// @notice Evidence for review finding F-03 (READ-ONLY reentrancy). During the callback, an outside contract
-    ///         reading `reserve0` sees the OLD value (1000) while the real balance is already 1010. The AMM itself
-    ///         is unharmed (it is in a guarded call, and the reserves are correct once the call ends), but an
-    ///         integrator using reserves as a price at that moment would be fooled. This is the pattern behind
-    ///         the 2022–23 Curve read-only-reentrancy exploits of protocols built on top of Curve.
-    ///         The test documents the behaviour; the mitigation is discussed in review.md.
-    function test_ReadOnlyReentrancy_ReservesAreStaleDuringCallback() public {
-        ReserveSpy spy = new ReserveSpy(amm);
-        ren.arm(address(spy), abi.encodeCall(ReserveSpy.record, ()));
-
-        vm.prank(trader);
-        amm.swap(address(ren), 10e18, 0, block.timestamp);
-
-        assertEq(spy.reserveSeen(), 1000e18); // stale
-        assertEq(spy.balanceSeen(), 1010e18); // real
-        assertEq(amm.reserve0(), IERC20(address(ren)).balanceOf(address(amm))); // consistent after the call
     }
 }

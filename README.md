@@ -1,65 +1,106 @@
-# Constant-product AMM: system under test
+# Testing an Automated Market Maker (AMM)
 
-A prototype **automated market maker** (AMM) for one ERC-20 token pair, written in Solidity and tested with Foundry.
+This repository holds the evidence for my **Software Testing portfolio**. The software under test is the AMM I built for the Blockchain coursework: two Solidity smart contracts, tested with [Foundry](https://getfoundry.sh) and its forge-std testing library.
 
-## The software
+> The contracts in `src/` are **exactly as submitted** for the Blockchain coursework (git tag `amm-submission`). Only tests, test helpers, documentation and CI were added.
+
+---
+
+## 1. The software
 
 | Contract | What it does |
 |---|---|
-| [`src/AMM.sol`](src/AMM.sol) | A liquidity pool priced by **x · y = k** (Uniswap V2 style), with a 0.3% fee. **Liquidity providers** deposit both tokens and receive LP tokens (the contract is itself an ERC-20 LP token); they withdraw their share plus earned fees. **Traders** swap one token for the other. Defences: reentrancy guard, SafeERC20, slippage limits and deadlines, a locked minimum liquidity against the inflation attack, internal reserve accounting, and an explicit k check. |
-| [`src/CommitRevealSwap.sol`](src/CommitRevealSwap.sol) | An optional two-step **commit-reveal** front-end for swaps. The trade details stay hidden behind a salted hash until at least one block later, which reduces front-running (MEV). |
+| [`src/AMM.sol`](src/AMM.sol) | A pool holding two tokens. **Traders** swap one token for the other at a price set by the constant-product rule `x · y = k`, paying a 0.3% fee. **Liquidity providers (LPs)** deposit both tokens and receive LP tokens, which they later return to withdraw their share plus the fees earned. |
+| [`src/CommitRevealSwap.sol`](src/CommitRevealSwap.sol) | An optional way to swap in two steps: first *commit* to a hidden (hashed) trade, then *reveal* it at least one block later. This hides the trade's details until it is locked in, which protects against front-running. |
 
-There are no admin roles, no upgradeability and no pausing: the contracts are trustless and immutable once deployed.
+A *contract* can be thought of as a class whose methods anyone on the blockchain can call. That is why security is tested so heavily.
 
-## Requirements (summary)
+---
 
-The full list, with types, levels and rationale, is in [docs/testing/requirements.md](docs/testing/requirements.md).
+## 2. What is tested
 
-| Type | Examples |
+| Level | Folder | Tests | What they check |
+|---|---|---|---|
+| **Unit** | [`test/unit/`](test/unit/) | 58 | Each function on its own (`swap`, `addLiquidity`, `removeLiquidity`, the pricing functions): hand-calculated results, edge cases (zero, minimum, overflow), invalid inputs, and fuzzing with random inputs |
+| **Integration** | [`test/integration/`](test/integration/) | 26 | The AMM working with the commit-reveal contract, and with **mock tokens** that behave unusually or maliciously (fee-taking, non-standard, reentrancy attacks) |
+| **System** | [`test/system/`](test/system/) | 8 | Complete multi-user workflows (deposit → trading → withdraw with fees) and scripted attacks (sandwich attack, first-depositor inflation attack) |
+| **Invariant** | [`test/invariant/`](test/invariant/) | 7 invariants | Thousands of random actions by several users. After every action, core properties must still hold, e.g. *the pool is never emptied* and *k never decreases on a swap* |
+| **Original** | [`test/AMM.t.sol`](test/AMM.t.sol), [`test/CommitRevealSwap.t.sol`](test/CommitRevealSwap.t.sol) | 19 | The first tests, written alongside the contracts |
+
+Every test file starts with a comment saying which requirement it covers (IDs such as `FR1` or `SEC1`, listed in [requirements.md](docs/testing/requirements.md)), which technique it uses, and why.
+
+### Results at a glance
+
+| Measure | Result |
 |---|---|
-| **Functional** | Swap output follows the constant-product formula with a 0.3% fee; deposits are proportional; withdrawals are pro-rata including fees; commit-reveal rules |
-| **Safety / liveness** | k never decreases; the value of an LP share never decreases; the pool can never be emptied; every LP can always withdraw |
-| **Security** | No reentrancy; inflation attack fails; slippage caps sandwich losses; non-standard tokens handled safely |
-| **Robustness** | Every bad input reverts cleanly with the right error |
-| **Measurable** | Gas budgets per operation; bytecode under 24 KB; zero rounding error |
-| **Qualitative** | Documented (NatSpec), lint-clean, formatted |
+| Tests passing | **112 / 112**, with the thorough CI settings |
+| Fuzz tests | 11 properties × 10,000 random inputs each, **0 failures** |
+| Invariant tests | 7 invariants over 51,200 random actions, **0 violations** |
+| Code coverage of `src/` | **100%** of lines, statements, branches and functions |
 
-## Testing
+Details: [docs/testing/results.md](docs/testing/results.md).
 
-| Document | Learning outcome |
+---
+
+## 3. Where to find the evidence for each learning outcome
+
+| Learning outcome | Document |
 |---|---|
-| [Testing approaches: what each technique is and why it is used](docs/testing/test-approaches.md) | Background for all LOs |
-| [Requirements](docs/testing/requirements.md) | LO1 |
-| [Test plan, scaffolding, instrumentation, traceability](docs/testing/test-plan.md) | LO2 |
-| [Results, targets, statistics and limitations](docs/testing/results.md) | LO3, LO4 |
-| [Code review and findings](docs/testing/review.md) | LO5.1 |
-| [CI pipeline](docs/testing/ci.md) | LO5.2–5.4 |
-| [Raw evidence](docs/testing/evidence/) | All |
+| LO1: requirements and testing approaches | [requirements.md](docs/testing/requirements.md), [test-approaches.md](docs/testing/test-approaches.md) |
+| LO2: test plan, scaffolding and instrumentation | [test-plan.md](docs/testing/test-plan.md) |
+| LO3 and LO4: results, targets and limitations | [results.md](docs/testing/results.md) |
+| LO5.1: code review | [review.md](docs/testing/review.md) |
+| LO5.2–5.4: CI pipeline | [ci.md](docs/testing/ci.md), [`.github/workflows/test.yml`](.github/workflows/test.yml) |
+| Raw outputs (test run, coverage report, static analysis) | [docs/testing/evidence/](docs/testing/evidence/) |
 
-### Test layout
+---
+
+## 4. Folder layout
+
 ```
-test/AMM.t.sol, test/CommitRevealSwap.t.sol   development-time tests (written with the contracts)
-test/unit/          unit tests: examples, partitions, boundaries, exact-floor + exhaustive pricing
-test/integration/   non-standard tokens, reentrancy attacks, commit-reveal ↔ AMM
-test/system/        multi-user lifecycle, attack scenarios, gas probe
-test/invariant/     stateful invariant campaign (handler + ghost variables)
-test/mocks/         scaffolding tokens (fee-on-transfer, fee-on-top, USDT-style, returns-false, reentrant, rebasing)
+src/                  the two contracts under test (unchanged)
+test/unit/            unit tests
+test/integration/     integration tests (commit-reveal, unusual tokens, reentrancy)
+test/system/          multi-user workflows and attack scenarios
+test/invariant/       invariant tests and the handler that drives them
+test/mocks/           mock tokens: fee-on-transfer, fee-on-top, no-return-value, returns-false, reentrant, rebasing
+test/utils/           shared setup used by most tests
+docs/testing/         the documents listed in section 3, plus raw evidence
+scripts/              the coverage gate used by CI
+.github/workflows/    the CI pipeline
 ```
 
-## Running
+---
 
-Requires [Foundry](https://getfoundry.sh) (v1.10.0). Clone with submodules (`git clone --recursive`).
+## 5. Running the tests
+
+Requires [Foundry](https://getfoundry.sh) v1.10.0. Clone with submodules: `git clone --recursive <repo-url>`.
 
 ```shell
-forge build --sizes                                   # compile + contract sizes
-forge test                                            # all tests (fast local profile)
-FOUNDRY_PROFILE=ci forge test                         # thorough: 10k fuzz runs, 512×100 invariants
-forge coverage --no-match-coverage "(test|script|lib)" # coverage of src/
-GAS_PROBE=true forge test --match-test GasProbe && python3 scripts/gas_stats.py   # gas statistics
-slither . --filter-paths "lib/|test/"                 # static analysis (pip install slither-analyzer)
+forge test                                              # all tests (fast local settings)
+FOUNDRY_PROFILE=ci forge test                           # thorough settings: 10,000 fuzz runs, 512 × 100 invariant actions
+forge coverage --no-match-coverage "(test|script|lib)"  # coverage of src/
 ```
 
-## Branches and tags
+---
 
-- `main`: `src/` exactly as submitted for the AMM coursework (tag `amm-submission`), plus all tests and documentation.
-- `fixes`: the review findings fixed test-first (TDD: failing test commit, then fix commit).
+## 6. Continuous integration
+
+GitHub Actions runs on every push and pull request ([details](docs/testing/ci.md)):
+
+| Job | Checks | Fails if |
+|---|---|---|
+| **Quality** (runs first) | Formatting, compilation, contract size, lint | A test file is badly formatted, the code doesn't build, a contract is over the size limit, or lint reports a high or medium issue |
+| **Tests** | All 112 tests with the thorough settings | Any test fails |
+| **Coverage** | Coverage of `src/` | Lines or functions below 100%, or branches below 95% |
+| **Slither** | Static analysis for known vulnerability patterns | Any high-severity finding |
+
+---
+
+## 7. Branches and tags
+
+| Name | What it is |
+|---|---|
+| `main` | The contracts as submitted, plus all tests, documentation and CI |
+| tag `amm-submission` | The exact code submitted for the Blockchain coursework |
+| `ci-demo/fee-bug`, `ci-demo/no-k-check`, `ci-demo/format` | Each adds **one deliberate bug** to show that CI catches it. See [ci.md](docs/testing/ci.md) |

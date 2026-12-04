@@ -15,7 +15,7 @@ import {AMMTestBase} from "../utils/AMMTestBase.sol";
 ///           - boundary value analysis on the MINIMUM_LIQUIDITY threshold, the slippage minimums and the
 ///             deadline
 ///         Why: the first deposit sets the price and the share scale for the life of the pool, and later
-///         deposits must not shift value between LPs. Both are P2 requirements (test-plan.md §2).
+///         deposits must not shift value between LPs. Both are P1 requirements (test-plan.md §2).
 contract AddLiquidityTest is AMMTestBase {
     /*//////////////////////////////////////////////////////////////
                          FIRST DEPOSIT (supply == 0)

@@ -153,7 +153,7 @@ contract CommitRevealIntegrationTest is AMMTestBase {
         assertEq(token0.allowance(address(crs), address(amm)), 0);
     }
 
-    /// @notice Records a behaviour (review finding F-05): committing the SAME hash again overwrites its block
+    /// @notice Records a behaviour: committing the SAME hash again overwrites its block
     ///         number, which restarts the delay. Only the trader can do this to themselves (commitments are stored
     ///         per sender), so it is harmless but worth knowing.
     function test_Recommit_RestartsTheDelay() public {

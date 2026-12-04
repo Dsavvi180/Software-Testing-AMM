@@ -1,0 +1,6 @@
+$ forge lint src
+(no findings: the command printed nothing)
+
+Two lints are suppressed inline in src/, each with a written justification next to it:
+- block-timestamp (AMM.sol): only used for user-chosen deadlines
+- reentrancy-events (CommitRevealSwap.sol): the event must follow the swap because it reports amountOut; nonReentrant prevents reordering

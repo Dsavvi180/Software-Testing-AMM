@@ -5,7 +5,7 @@ import {Test} from "forge-std/Test.sol";
 import {AMM} from "../../src/AMM.sol";
 import {MockERC20} from "../AMM.t.sol";
 
-/// @title  Shared scaffolding for the unit, system and gas tests
+/// @title  Shared scaffolding for the unit and system tests
 /// @notice Deploys a fresh pool of two well-behaved tokens and funds four actors with large balances and
 ///         unlimited approvals. Every test starts from this clean, known state, so it tests one behaviour and
 ///         nothing left over from another test (Foundry runs setUp() again before every test).

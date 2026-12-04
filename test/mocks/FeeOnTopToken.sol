@@ -8,7 +8,7 @@ import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 ///         AMM.swap had never run. With well-behaved tokens that branch is unreachable, because the pricing formula
 ///         already guarantees k cannot fall. This mock asks what WOULD reach it. When the pool pays out this token,
 ///         it loses `amountOut` plus 1%, which can lower k. The test checks that the defence-in-depth k check
-///         catches it. See docs/testing/results.md (coverage) and review.md finding F-07.
+///         catches it. It also revealed a defect in removeLiquidity (docs/testing/review.md).
 ///         (Contrast with FeeOnTransferToken, where the fee comes out of the amount, so the receiver gets less
 ///         and the sender loses exactly `value`.)
 contract FeeOnTopToken is ERC20 {
