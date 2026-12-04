@@ -1,6 +1,6 @@
 # Code review (LO5.1)
 
-**Code reviewed:** [`src/AMM.sol`](../../src/AMM.sol) and [`src/CommitRevealSwap.sol`](../../src/CommitRevealSwap.sol), at tag `amm-submission`.
+**Code reviewed:** [`src/AMM.sol`](../../src/AMM.sol) and [`src/CommitRevealSwap.sol`](../../src/CommitRevealSwap.sol), as submitted (first commit, [`097be47`](https://github.com/Dsavvi180/Software-Testing-AMM/commit/097be47)).
 
 **Method:** a manual read-through of both contracts against well-recognised Solidity practices. Automated linting (`forge lint`) runs in CI; its results are in [ci.md](ci.md).
 

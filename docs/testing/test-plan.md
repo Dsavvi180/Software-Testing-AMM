@@ -4,7 +4,7 @@
 
 - **In scope:** [`src/AMM.sol`](../../src/AMM.sol) and [`src/CommitRevealSwap.sol`](../../src/CommitRevealSwap.sol), against the requirements in [requirements.md](requirements.md).
 - **Out of scope:** the OpenZeppelin and forge-std libraries, which are trusted and widely audited, and deployment to a live network (see §7).
-- **Rule:** the contracts are tested exactly as submitted for the AMM coursework (tag `amm-submission`). Tests and test helpers were added, but `src/` was not changed.
+- **Rule:** the contracts are tested exactly as submitted for the AMM coursework (first commit, [`097be47`](https://github.com/Dsavvi180/Software-Testing-AMM/commit/097be47)). Tests and test helpers were added, but `src/` was not changed.
 
 ## 2. Priorities (risk-based)
 

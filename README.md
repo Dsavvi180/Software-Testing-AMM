@@ -4,7 +4,7 @@
 
 This repository holds the evidence for my **Software Testing portfolio**. The software under test is the AMM I built for the Blockchain coursework: two Solidity smart contracts, tested with [Foundry](https://getfoundry.sh) and its forge-std testing library.
 
-> The contracts in `src/` are **exactly as submitted** for the Blockchain coursework (git tag `amm-submission`). Only tests, test helpers, documentation and CI were added.
+> The contracts in `src/` are **exactly as submitted** for the Blockchain coursework (the first commit, [`097be47`](https://github.com/Dsavvi180/Software-Testing-AMM/commit/097be47)). Only tests, test helpers, documentation and CI were added.
 
 ---
 
@@ -103,5 +103,5 @@ GitHub Actions runs on every push and pull request ([details](docs/testing/ci.md
 | Name | What it is |
 |---|---|
 | `main` | The contracts as submitted, plus all tests, documentation and CI |
-| tag `amm-submission` | The exact code submitted for the Blockchain coursework |
+| commit [`097be47`](https://github.com/Dsavvi180/Software-Testing-AMM/commit/097be47) | The first commit: the exact code submitted for the Blockchain coursework |
 | `ci-demo/fee-bug`, `ci-demo/no-k-check`, `ci-demo/format` | Each adds **one deliberate bug** to show that CI catches it. See [ci.md](docs/testing/ci.md) |
